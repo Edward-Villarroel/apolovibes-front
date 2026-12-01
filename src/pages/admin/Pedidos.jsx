@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   Pencil, RefreshCw, AlertTriangle, Eye, Search, ChevronLeft, ChevronRight,
   X, CircleCheck, Package, Truck, Store, User, Phone, Mail, Clock, Check,
@@ -111,12 +111,12 @@ function ChipEstado({ pedido, onClick }) {
 
   const esRetiro = pedido.entrega === 'retiro'
 
-  if (esRetiro && pedido.estado !== 'enviado'){
+  if (esRetiro && pedido.estado !== 'enviado') {
     return (
-      <span 
-       onClick={onClick}
-       title="Marcar como listo para retirar"
-       style={{ ...estiloBase, background: 'rgba(250,204,21,.16)', color: '#b45309' }}
+      <span
+        onClick={onClick}
+        title="Marcar como listo para retirar"
+        style={{ ...estiloBase, background: 'rgba(250,204,21,.16)', color: '#b45309' }}
       >
         Marcar listo para retirar
       </span>
@@ -286,12 +286,12 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
   const descuentoProductos = pedido.descuento_productos != null
     ? Number(pedido.descuento_productos)
     : itemsPedido.reduce((acc, item) => {
-        const original = Number(item.precio_original || 0);
-        const precio = Number(item.precio_unitario || 0);
-        return original > precio && precio > 0
-          ? acc + (original - precio) * Number(item.cantidad || 1)
-          : acc;
-      }, 0);
+      const original = Number(item.precio_original || 0);
+      const precio = Number(item.precio_unitario || 0);
+      return original > precio && precio > 0
+        ? acc + (original - precio) * Number(item.cantidad || 1)
+        : acc;
+    }, 0);
   const descuentoCupon = pedido.descuento_cupon != null
     ? Number(pedido.descuento_cupon)
     : Number(pedido.descuento || pedido.monto_cupon || 0);
@@ -340,7 +340,7 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
     }
   }
 
-  function irATuu(){
+  function irATuu() {
     if (abriendoTuu) return;
     setAbriendoTuu(true);
     window.open(URL_TUU_FACTURAS, '_blank', 'noopener,noreferrer');
@@ -406,234 +406,234 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
           </div>
         </div>
 
-     
+
         <div className="modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
-        <div style={{ padding: '20px 24px 0' }}>
+          <div style={{ padding: '20px 24px 0' }}>
 
-        <LineaEstado estado={estado} entrega={pedido.entrega} tieneSeguimiento={!!pedido.codigo_seguimiento} />
+            <LineaEstado estado={estado} entrega={pedido.entrega} tieneSeguimiento={!!pedido.codigo_seguimiento} />
 
-        <div style={{
-          display: 'flex', gap: 12, background: FONDO_TARJETA,
-          borderRadius: 12, padding: 14, marginBottom: 20,
-        }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-            background: 'rgba(250,127,25,.18)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            {esRetiro ? <Store size={20} color={ACENTO} /> : <Truck size={20} color={ACENTO} />}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, color: COLOR_TEXTO }}>
-              {esRetiro ? 'Retiro en tienda' : (ETIQUETA_ENTREGA[pedido.entrega] || pedido.entrega)}
-            </div>
-            {esRetiro ? (
-              <div style={{ marginTop: 2, fontSize: 13, color: COLOR_APAGADO }}>{DIRECCION_RETIRO}</div>
-            ) : (
-              <div style={{ marginTop: 2, fontSize: 13, color: COLOR_APAGADO, lineHeight: 1.5 }}>
-                {lineaCalle && <div>{lineaCalle}</div>}
-                {(lineaZona || lineaPostal) && <div>{lineaZona}{lineaPostal}</div>}
-                {pedido.codigo_seguimiento && (
-                  <div style={{ marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
-                    {pedido.transportista === 'bluexpress' ? 'Bluexpress' : 'Starken'} · {pedido.codigo_seguimiento}
+            <div style={{
+              display: 'flex', gap: 12, background: FONDO_TARJETA,
+              borderRadius: 12, padding: 14, marginBottom: 20,
+            }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+                background: 'rgba(250,127,25,.18)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                {esRetiro ? <Store size={20} color={ACENTO} /> : <Truck size={20} color={ACENTO} />}
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: COLOR_TEXTO }}>
+                  {esRetiro ? 'Retiro en tienda' : (ETIQUETA_ENTREGA[pedido.entrega] || pedido.entrega)}
+                </div>
+                {esRetiro ? (
+                  <div style={{ marginTop: 2, fontSize: 13, color: COLOR_APAGADO }}>{DIRECCION_RETIRO}</div>
+                ) : (
+                  <div style={{ marginTop: 2, fontSize: 13, color: COLOR_APAGADO, lineHeight: 1.5 }}>
+                    {lineaCalle && <div>{lineaCalle}</div>}
+                    {(lineaZona || lineaPostal) && <div>{lineaZona}{lineaPostal}</div>}
+                    {pedido.codigo_seguimiento && (
+                      <div style={{ marginTop: 4, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+                        {pedido.transportista === 'bluexpress' ? 'Bluexpress' : 'Starken'} · {pedido.codigo_seguimiento}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Productos */}
-        <div style={{ borderTop: `1px solid ${LINEA}` }}>
-          {itemsPedido.map((item, i) => (
-            <div
-              key={`${item.producto_id}-${item.color || ''}-${i}`}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
-                borderBottom: `1px solid ${LINEA}`,
-              }}
-            >
-              <div style={{
-                width: 56, height: 56, borderRadius: 10, background: '#FFFFFF', flexShrink: 0,
-                overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                {item.imagen ? (
-                  <img
-                    src={urlMedia(item.imagen)}
-                    alt={item.nombre || 'Producto'}
-                    loading="lazy" decoding="async" width="56" height="56"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  <Package size={24} color="#8A94A3" />
-                )}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
-                  {item.nombre || 'Producto'}
-                </div>
-                <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
-                  {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
-                </div>
-              </div>
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
-                  {formatoPesos(item.precio_unitario * item.cantidad)}
-                </div>
-                <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
-                  {formatoPesos(item.precio_unitario)} c/u
-                </div>
-              </div>
             </div>
-          ))}
-        </div>
 
-        {/* Totales */}
-        <div style={{ padding: '14px 0 18px' }}>
-          {descuentoCupon > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#22c55e', marginBottom: 6 }}>
-              <span>Cupón de descuento{cuponCodigo ? ` (${cuponCodigo})` : ''}</span>
-              <span>- {formatoPesos(descuentoCupon)}</span>
-            </div>
-          )}
-          {descuentoProductos > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#22c55e', marginBottom: 6 }}>
-              <span>Descuento</span>
-              <span>- {formatoPesos(descuentoProductos)}</span>
-            </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: COLOR_APAGADO, marginBottom: 6 }}>
-            <span>Monto neto</span>
-            <span>{formatoPesos(neto)}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: COLOR_APAGADO, marginBottom: 12 }}>
-            <span>IVA (19%)</span>
-            <span>{formatoPesos(iva)}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontSize: 14, color: COLOR_TEXTO }}>Total</span>
-            <span style={{ fontSize: 24, fontWeight: 700, color: COLOR_TEXTO }}>{formatoPesos(pedido.total)}</span>
-          </div>
-        </div>
-
-        {/* Datos del cliente */}
-        {datos.length > 0 && (
-          <div style={{ background: FONDO_TARJETA, borderRadius: 12, padding: 14, marginBottom: 18 }}>
-            <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 600, color: COLOR_APAGADO }}>
-              {esFactura ? 'Datos de facturación' : 'Datos del cliente'}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {datos.map((d, i) => (
-                <FilaDato key={i} icono={d.icono} etiqueta={d.etiqueta} valor={d.valor} />
+            {/* Productos */}
+            <div style={{ borderTop: `1px solid ${LINEA}` }}>
+              {itemsPedido.map((item, i) => (
+                <div
+                  key={`${item.producto_id}-${item.color || ''}-${i}`}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
+                    borderBottom: `1px solid ${LINEA}`,
+                  }}
+                >
+                  <div style={{
+                    width: 56, height: 56, borderRadius: 10, background: '#FFFFFF', flexShrink: 0,
+                    overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {item.imagen ? (
+                      <img
+                        src={urlMedia(item.imagen)}
+                        alt={item.nombre || 'Producto'}
+                        loading="lazy" decoding="async" width="56" height="56"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <Package size={24} color="#8A94A3" />
+                    )}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
+                      {item.nombre || 'Producto'}
+                    </div>
+                    <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
+                      {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
+                      {formatoPesos(item.precio_unitario * item.cantidad)}
+                    </div>
+                    <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
+                      {formatoPesos(item.precio_unitario)} c/u
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
-        )}
 
-        {/* Gestion de factura */}
-        {estado === 'entregado' && esFactura && (
-          <div style={{ background: FONDO_TARJETA_FACTURA, border: '1px solid rgba(250,127,25,.4)', borderRadius: 12, padding: 14, marginBottom: 18 }}>
-            <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FFB877', textAlign: 'center' }}>
-              Pedido con factura
-            </p>
-            <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
-              Este pedido fue pagado con factura. Emítela o revisa su estado en Tuu con los datos de facturación de arriba.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <button 
-               type="button"
-               onClick={irATuu}
-               disabled={abriendoTuu}
-               style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                padding: '9px 14px', borderRadius: 10,
-                border: '1px solid #2b59a3',  
-                background: 'var(--surface-2)',
-                color: '#fff', fontSize: 13, fontWeight: 600, 
-                cursor: abriendoTuu ? 'wait' : 'pointer',
-                opacity: abriendoTuu ? 0.7 : 1,
-                transition: 'opacity .15s'
-               }}
-            >
-              <span>{abriendoTuu ? 'Reedireccionado a ' : 'Gestionar factura en '}</span>
-              <img src={mediaPath('tuu.webp')} alt="Tuu" style={{ height: 16, verticalAlign: 'middle'}} />
-              </button>
+            {/* Totales */}
+            <div style={{ padding: '14px 0 18px' }}>
+              {descuentoCupon > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#22c55e', marginBottom: 6 }}>
+                  <span>Cupón de descuento{cuponCodigo ? ` (${cuponCodigo})` : ''}</span>
+                  <span>- {formatoPesos(descuentoCupon)}</span>
+                </div>
+              )}
+              {descuentoProductos > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#22c55e', marginBottom: 6 }}>
+                  <span>Descuento</span>
+                  <span>- {formatoPesos(descuentoProductos)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: COLOR_APAGADO, marginBottom: 6 }}>
+                <span>Monto neto</span>
+                <span>{formatoPesos(neto)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: COLOR_APAGADO, marginBottom: 12 }}>
+                <span>IVA (19%)</span>
+                <span>{formatoPesos(iva)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <span style={{ fontSize: 14, color: COLOR_TEXTO }}>Total</span>
+                <span style={{ fontSize: 24, fontWeight: 700, color: COLOR_TEXTO }}>{formatoPesos(pedido.total)}</span>
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* Cancelar pedido*/}
-        {puedeCancelar && (
-          <div style={{
-            background: 'rgba(140,18,18,.12)', border: '1px solid rgba(255,90,90,.35)',
-            borderRadius: 12, padding: 14, marginBottom: 18,
-          }}>
-            <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FF9B9B', textAlign: 'center' }}>
-              ¿Necesitas cancelar este pedido?
-            </p>
-            <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
-              Opción disponible solo hasta antes del despacho del pedido. Si el pedido ya salió, no se puede cancelar.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <button
-              type="button"
-              onClick={() => { setErrorCancelacion(null); setConfirmarCancelacion(true) }}
-              style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                padding: '9px 14px', borderRadius: 10,
-                border: '1px solid rgba(255,90,90,.45)', background: 'rgba(140,18,18,.18)',
-                color: '#FF9B9B', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              }}
-            >
-               Cancelar pedido
-            </button>
-          </div>
-
-            {errorCancelacion && (
-              <p style={{ margin: '10px 0 0', fontSize: 12, color: '#FF9B9B' }}>{errorCancelacion}</p>
+            {/* Datos del cliente */}
+            {datos.length > 0 && (
+              <div style={{ background: FONDO_TARJETA, borderRadius: 12, padding: 14, marginBottom: 18 }}>
+                <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 600, color: COLOR_APAGADO }}>
+                  {esFactura ? 'Datos de facturación' : 'Datos del cliente'}
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {datos.map((d, i) => (
+                    <FilaDato key={i} icono={d.icono} etiqueta={d.etiqueta} valor={d.valor} />
+                  ))}
+                </div>
+              </div>
             )}
-          </div>
-        )}
 
-        {/* Anulación en Tuu */}
-        {estado === 'cancelado' && (
-          <div style={{
-            background: 'rgba(22,189,16,.10)', border: '1px solid rgba(22,189,16,.30)',
-            borderRadius: 12, padding: 14, marginBottom: 18,
-          }}>
-            <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#7BE07A', textAlign: 'center' }}>
-              Anulación en Tuu
-            </p>
-            <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
-              {avisoEnviado
-                ? 'El cliente ya tiene el aviso en MisPedidos.'
-                : 'Cuando Tuu acepte la anulación, avísale al cliente: le aparecerá un aviso en MisPedidos.'}
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <button
-                type="button"
-                onClick={informarCliente}
-                disabled={avisando || avisoEnviado}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '9px 14px', borderRadius: 10,
-                  border: '1px solid rgba(22,189,16,.45)', background: 'rgba(22,189,16,.18)',
-                  color: '#7BE07A', fontSize: 13, fontWeight: 600,
-                  cursor: avisando || avisoEnviado ? 'not-allowed' : 'pointer',
-                  opacity: avisando || avisoEnviado ? 0.6 : 1,
-                }}
-              >
-                <Bell size={14} />
-                {avisoEnviado ? 'Cliente avisado' : avisando ? 'Avisando…' : 'Informar al cliente'}
-              </button>
-            </div>
-            {errorAviso && (
-              <p style={{ margin: '10px 0 0', fontSize: 12, color: '#FF9B9B' }}>{errorAviso}</p>
+            {/* Gestion de factura */}
+            {estado === 'entregado' && esFactura && (
+              <div style={{ background: FONDO_TARJETA_FACTURA, border: '1px solid rgba(250,127,25,.4)', borderRadius: 12, padding: 14, marginBottom: 18 }}>
+                <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FFB877', textAlign: 'center' }}>
+                  Pedido con factura
+                </p>
+                <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
+                  Este pedido fue pagado con factura. Emítela o revisa su estado en Tuu con los datos de facturación de arriba.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <button
+                    type="button"
+                    onClick={irATuu}
+                    disabled={abriendoTuu}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      padding: '9px 14px', borderRadius: 10,
+                      border: '1px solid #2b59a3',
+                      background: 'var(--surface-2)',
+                      color: '#fff', fontSize: 13, fontWeight: 600,
+                      cursor: abriendoTuu ? 'wait' : 'pointer',
+                      opacity: abriendoTuu ? 0.7 : 1,
+                      transition: 'opacity .15s'
+                    }}
+                  >
+                    <span>{abriendoTuu ? 'Reedireccionado a ' : 'Gestionar factura en '}</span>
+                    <img src={mediaPath('tuu.webp')} alt="Tuu" style={{ height: 16, verticalAlign: 'middle' }} />
+                  </button>
+                </div>
+              </div>
             )}
-          </div>
-        )}
 
-        </div>
+            {/* Cancelar pedido*/}
+            {puedeCancelar && (
+              <div style={{
+                background: 'rgba(140,18,18,.12)', border: '1px solid rgba(255,90,90,.35)',
+                borderRadius: 12, padding: 14, marginBottom: 18,
+              }}>
+                <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FF9B9B', textAlign: 'center' }}>
+                  ¿Necesitas cancelar este pedido?
+                </p>
+                <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
+                  Opción disponible solo hasta antes del despacho del pedido. Si el pedido ya salió, no se puede cancelar.
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setErrorCancelacion(null); setConfirmarCancelacion(true) }}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      padding: '9px 14px', borderRadius: 10,
+                      border: '1px solid rgba(255,90,90,.45)', background: 'rgba(140,18,18,.18)',
+                      color: '#FF9B9B', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    Cancelar pedido
+                  </button>
+                </div>
+
+                {errorCancelacion && (
+                  <p style={{ margin: '10px 0 0', fontSize: 12, color: '#FF9B9B' }}>{errorCancelacion}</p>
+                )}
+              </div>
+            )}
+
+            {/* Anulación en Tuu */}
+            {estado === 'cancelado' && (
+              <div style={{
+                background: 'rgba(22,189,16,.10)', border: '1px solid rgba(22,189,16,.30)',
+                borderRadius: 12, padding: 14, marginBottom: 18,
+              }}>
+                <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#7BE07A', textAlign: 'center' }}>
+                  Anulación en Tuu
+                </p>
+                <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
+                  {avisoEnviado
+                    ? 'El cliente ya tiene el aviso en MisPedidos.'
+                    : 'Cuando Tuu acepte la anulación, avísale al cliente: le aparecerá un aviso en MisPedidos.'}
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={informarCliente}
+                    disabled={avisando || avisoEnviado}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      padding: '9px 14px', borderRadius: 10,
+                      border: '1px solid rgba(22,189,16,.45)', background: 'rgba(22,189,16,.18)',
+                      color: '#7BE07A', fontSize: 13, fontWeight: 600,
+                      cursor: avisando || avisoEnviado ? 'not-allowed' : 'pointer',
+                      opacity: avisando || avisoEnviado ? 0.6 : 1,
+                    }}
+                  >
+                    <Bell size={14} />
+                    {avisoEnviado ? 'Cliente avisado' : avisando ? 'Avisando…' : 'Informar al cliente'}
+                  </button>
+                </div>
+                {errorAviso && (
+                  <p style={{ margin: '10px 0 0', fontSize: 12, color: '#FF9B9B' }}>{errorAviso}</p>
+                )}
+              </div>
+            )}
+
+          </div>
         </div>
 
         {/* Footer fijo con acción de cierre */}
@@ -811,19 +811,20 @@ export default function Pedidos() {
   const [pagina, setPagina] = useState(1);
   const [filasPorPagina, setFilasPorPagina] = useState(6);
   const [listoPedido, setListoPedido] = useState(null);
+  const tableRef = useRef(null);
 
- async function marcarListoRetiro(pedido) {
-  setMensaje(null);
-  try {
-    await pedidosApi.cambiarEstado(pedido.id, 'enviado');
-    setListoPedido(null);
-    setMensaje({ tipo: 'ok', texto: `Pedido #${pedido.id.slice(0, 8)} listo para retirar.` });
-    await cargar();
-  } catch (err) {
-    setListoPedido(null);
-    setMensaje({ tipo: 'error', texto: err.message });
+  async function marcarListoRetiro(pedido) {
+    setMensaje(null);
+    try {
+      await pedidosApi.cambiarEstado(pedido.id, 'enviado');
+      setListoPedido(null);
+      setMensaje({ tipo: 'ok', texto: `Pedido #${pedido.id.slice(0, 8)} listo para retirar.` });
+      await cargar();
+    } catch (err) {
+      setListoPedido(null);
+      setMensaje({ tipo: 'error', texto: err.message });
+    }
   }
-}
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -870,15 +871,25 @@ export default function Pedidos() {
 
   useEffect(() => {
     const calcularFilas = () => {
-      const disponible = window.innerHeight - 340;
-      const base = Math.floor(disponible / 60);
-      const maximo = window.innerWidth < 768 ? 5 : 12;
+      const wrap = tablaRef.current;
+      if (!wrap) return;
+
+      const filaEjemplo = wrap.querySelector('tbody tr');
+      const alturaFila = filaEjemplo ? filaEjemplo.getBoundingClientRect().height : 60;
+      const alturaHeader = wrap.querySelector('thead')?.getBoundingClientRect().height || 40;
+
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const alturaPaginacion = 120;
+      const disponible = window.innerHeight - top - alturaHeader - alturaPaginacion;
+
+      const base = Math.floor(disponible / alturaFila);
+      const maximo = window.innerWidth < 768 ? 5 : 30;
       setFilasPorPagina(Math.max(3, Math.min(base, maximo)));
     };
     calcularFilas();
     window.addEventListener('resize', calcularFilas);
     return () => window.removeEventListener('resize', calcularFilas);
-  }, []);
+  }, [cargando, pedidos.length, pedidosFiltrados.length]);
 
   useEffect(() => { setPagina(1) }, [busqueda]);
 
@@ -950,8 +961,8 @@ export default function Pedidos() {
     <>
       <div className="admin-page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0, color: 'var(--text-on-bg)' }}>Pedidos</h1>
-      </div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0, color: 'var(--text-on-bg)' }}>Pedidos</h1>
+        </div>
         <div className="admin-search">
           <Search
             size={15}
@@ -990,149 +1001,149 @@ export default function Pedidos() {
               {mensaje.texto}
             </p>
           )}
-          <div className="admin-table-wrap">
-          <table className="admin-table admin-table--pedidos" style={{ textAlign: 'center' }}>
-            <thead>
-              <tr style={{ color: 'var(--text-on-bg)', textAlign: 'center', fontSize: 11, textTransform: 'uppercase' }}>
-                <th style={{ padding: '0 10px 12px' }}>Pedido</th>
-                <th style={{ padding: '0 10px 12px' }}>Fecha</th>
-                <th style={{ padding: '0 10px 12px' }}>Total</th>
-                <th style={{ padding: '0 10px 12px' }}>Detalle</th>
-                <th style={{ padding: '0 10px 12px' }}>Código seguimiento</th>
-                <th style={{ padding: '0 10px 12px' }}>Despacho</th>
-                <th style={{ padding: '0 10px 12px' }}>Retiro</th>
-                <th style={{ padding: '0 10px 12px' }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {pedidosPagina.map(p => {
-                const esRetiro = p.entrega === 'retiro'
-                const bloqueado = p.estado === 'entregado' || p.estado === 'cancelado'
-                const sinSync = esRetiro || p.transportista === 'bluexpress' || bloqueado
-                const sinCodigo = esRetiro || bloqueado
-                return (
-                  <tr key={p.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
-                    <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)', fontSize: 11 }}>
-                      {p.id.slice(0, 8)}
-                    </td>
-                    <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{fechaTexto(p.fecha)}</td>
-                    <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
-                      ${p.total.toLocaleString('es-CL')}
-                    </td>
-                    <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>
-                      <span
-                        style={{ cursor: 'pointer', display: 'inline-flex' }}
-                        onClick={() => setDetalle(p)}
-                        title="Ver detalle del pedido"
-                      >
-                        <Eye size={14} />
-                      </span>
-                    </td>
-                    <td style={{ padding: '13px 10px' }}>
-                      {p.codigo_seguimiento ? (
+          <div className="admin-table-wrap" ref={tableRef}>
+            <table className="admin-table admin-table--pedidos" style={{ textAlign: 'center' }}>
+              <thead>
+                <tr style={{ color: 'var(--text-on-bg)', textAlign: 'center', fontSize: 11, textTransform: 'uppercase' }}>
+                  <th style={{ padding: '0 10px 12px' }}>Pedido</th>
+                  <th style={{ padding: '0 10px 12px' }}>Fecha</th>
+                  <th style={{ padding: '0 10px 12px' }}>Total</th>
+                  <th style={{ padding: '0 10px 12px' }}>Detalle</th>
+                  <th style={{ padding: '0 10px 12px' }}>Código seguimiento</th>
+                  <th style={{ padding: '0 10px 12px' }}>Despacho</th>
+                  <th style={{ padding: '0 10px 12px' }}>Retiro</th>
+                  <th style={{ padding: '0 10px 12px' }}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pedidosPagina.map(p => {
+                  const esRetiro = p.entrega === 'retiro'
+                  const bloqueado = p.estado === 'entregado' || p.estado === 'cancelado'
+                  const sinSync = esRetiro || p.transportista === 'bluexpress' || bloqueado
+                  const sinCodigo = esRetiro || bloqueado
+                  return (
+                    <tr key={p.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)', fontSize: 11 }}>
+                        {p.id.slice(0, 8)}
+                      </td>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{fechaTexto(p.fecha)}</td>
+                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
+                        ${p.total.toLocaleString('es-CL')}
+                      </td>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>
                         <span
-                          onClick={() => !sinCodigo && setCodigoModal(p)}
-                          title={esRetiro
-                            ? 'Los retiros no tienen código de seguimiento'
-                            : bloqueado
-                              ? 'El pedido ya está cerrado'
-                              : 'Editar código de seguimiento'}
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            color: 'var(--text-on-bg)',
-                            cursor: sinCodigo ? 'not-allowed' : 'pointer',
-                            opacity: sinCodigo ? 0.45 : 1,
-                          }}
+                          style={{ cursor: 'pointer', display: 'inline-flex' }}
+                          onClick={() => setDetalle(p)}
+                          title="Ver detalle del pedido"
                         >
-                          <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>{p.codigo_seguimiento}</span>
-                          <span style={{ display: 'block', fontSize: 10, color: 'var(--text-on-bg)' }}>
-                            {p.transportista === 'bluexpress' ? 'Bluexpress' : 'Starken'}
+                          <Eye size={14} />
+                        </span>
+                      </td>
+                      <td style={{ padding: '13px 10px' }}>
+                        {p.codigo_seguimiento ? (
+                          <span
+                            onClick={() => !sinCodigo && setCodigoModal(p)}
+                            title={esRetiro
+                              ? 'Los retiros no tienen código de seguimiento'
+                              : bloqueado
+                                ? 'El pedido ya está cerrado'
+                                : 'Editar código de seguimiento'}
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              color: 'var(--text-on-bg)',
+                              cursor: sinCodigo ? 'not-allowed' : 'pointer',
+                              opacity: sinCodigo ? 0.45 : 1,
+                            }}
+                          >
+                            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>{p.codigo_seguimiento}</span>
+                            <span style={{ display: 'block', fontSize: 10, color: 'var(--text-on-bg)' }}>
+                              {p.transportista === 'bluexpress' ? 'Bluexpress' : 'Starken'}
+                            </span>
                           </span>
-                        </span>
-                      ) : (
-                        <span
-                          onClick={() => !sinCodigo && setCodigoModal(p)}
-                          title={esRetiro
-                            ? 'Los retiros no tienen código de seguimiento'
-                            : bloqueado
-                              ? 'El pedido ya está cerrado'
-                              : 'Registrar código de seguimiento'}
-                          aria-disabled={sinCodigo}
-                          style={{
-                            display: 'inline-flex',
-                            cursor: sinCodigo ? 'not-allowed' : 'pointer',
-                            opacity: sinCodigo ? 0.35 : 1
-                          }}
-                        >
-                          <Pencil size={16} color={sinCodigo ? 'var(--text-on-bg)' : "var(--green)"} />
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      {esRetiro ? null : (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          {p.estado === 'entregado' || p.estado === 'cancelado' ? (
-                            <ChipEstado pedido={p} />
-                          ) : p.codigo_seguimiento && normalizarEstado(claveDespacho(p)) === 'en_ruta_de_entrega' ? (                
-                            <ChipEstado pedido={p} onClick={() => setEntregarPedido(p)} />
-                          ) : p.codigo_seguimiento ? (
-                            <>
-                              <BadgeDespacho estado={claveDespacho(p)} />
+                        ) : (
+                          <span
+                            onClick={() => !sinCodigo && setCodigoModal(p)}
+                            title={esRetiro
+                              ? 'Los retiros no tienen código de seguimiento'
+                              : bloqueado
+                                ? 'El pedido ya está cerrado'
+                                : 'Registrar código de seguimiento'}
+                            aria-disabled={sinCodigo}
+                            style={{
+                              display: 'inline-flex',
+                              cursor: sinCodigo ? 'not-allowed' : 'pointer',
+                              opacity: sinCodigo ? 0.35 : 1
+                            }}
+                          >
+                            <Pencil size={16} color={sinCodigo ? 'var(--text-on-bg)' : "var(--green)"} />
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        {esRetiro ? null : (
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            {p.estado === 'entregado' || p.estado === 'cancelado' ? (
+                              <ChipEstado pedido={p} />
+                            ) : p.codigo_seguimiento && normalizarEstado(claveDespacho(p)) === 'en_ruta_de_entrega' ? (
                               <ChipEstado pedido={p} onClick={() => setEntregarPedido(p)} />
-                            </>
-                          ) : (
-                            <BadgeDespacho estado={claveDespacho(p)} />
-                          )}
-                        </div>
-                      )}
-                    </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      {esRetiro ? (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          {bloqueado ? (
-                            <ChipEstado pedido={p} />
-                          ) : p.estado === 'enviado' ? (
-                          <>
-                          <span style={{
-                            display: 'inline-block', padding: '4px 10px', borderRadius: 999, fontSize: 11,
-                            fontWeight: 600, whiteSpace: 'nowrap',
-                            background: 'rgba(59,130,246,.16)', color: '#1d4ed8',
-                            }}>Listo para retirar
-                          </span>
-                          <ChipEstado pedido={p} onClick={() => setEntregarPedido(p)} />
-                            </>
+                            ) : p.codigo_seguimiento ? (
+                              <>
+                                <BadgeDespacho estado={claveDespacho(p)} />
+                                <ChipEstado pedido={p} onClick={() => setEntregarPedido(p)} />
+                              </>
                             ) : (
-                            <ChipEstado pedido={p} onClick={() => setListoPedido(p)} />
+                              <BadgeDespacho estado={claveDespacho(p)} />
                             )}
-                        </div>
-                      ) : null}
-                  </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      <span
-                        style={{
-                          cursor: sinSync ? 'not-allowed' : sincronizandoId === p.id ? 'wait' : 'pointer',
-                          display: 'inline-flex',
-                          opacity: sinSync ? 0.35 : 1
-                        }}
-                        onClick={() => !sinSync && !sincronizandoId && sincronizar(p)}
-                        title={
-                          esRetiro
-                            ? 'No aplica para retiros'
-                            : bloqueado
-                              ? 'El pedido ya está cerrado'
-                              : p.transportista === 'bluexpress'
-                                ? 'Sin consulta automática para Bluexpress'
-                                : 'Actualizar seguimiento'
-                        }
-                      >
-                        <RefreshCw size={16} color={p.codigo_seguimiento && !sinSync ? 'var(--green)' : 'var(--text-on-bg)'} />
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        {esRetiro ? (
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            {bloqueado ? (
+                              <ChipEstado pedido={p} />
+                            ) : p.estado === 'enviado' ? (
+                              <>
+                                <span style={{
+                                  display: 'inline-block', padding: '4px 10px', borderRadius: 999, fontSize: 11,
+                                  fontWeight: 600, whiteSpace: 'nowrap',
+                                  background: 'rgba(59,130,246,.16)', color: '#1d4ed8',
+                                }}>Listo para retirar
+                                </span>
+                                <ChipEstado pedido={p} onClick={() => setEntregarPedido(p)} />
+                              </>
+                            ) : (
+                              <ChipEstado pedido={p} onClick={() => setListoPedido(p)} />
+                            )}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        <span
+                          style={{
+                            cursor: sinSync ? 'not-allowed' : sincronizandoId === p.id ? 'wait' : 'pointer',
+                            display: 'inline-flex',
+                            opacity: sinSync ? 0.35 : 1
+                          }}
+                          onClick={() => !sinSync && !sincronizandoId && sincronizar(p)}
+                          title={
+                            esRetiro
+                              ? 'No aplica para retiros'
+                              : bloqueado
+                                ? 'El pedido ya está cerrado'
+                                : p.transportista === 'bluexpress'
+                                  ? 'Sin consulta automática para Bluexpress'
+                                  : 'Actualizar seguimiento'
+                          }
+                        >
+                          <RefreshCw size={16} color={p.codigo_seguimiento && !sinSync ? 'var(--green)' : 'var(--text-on-bg)'} />
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         </>
       )}
@@ -1217,17 +1228,17 @@ export default function Pedidos() {
 
       {listoPedido && (
         <ConfirmModal
-        titulo="Marcar listo para retirar"
-        mensaje={`¿Confirmas que el pedido #${listoPedido.id.slice(0, 8)} ya está listo para que el cliente lo retire en tienda?`}
-        textoCancelar="Cancelar"
-        textoConfirmar="Sí, está listo"
-        textoCargando="Guardando…"
-        confirmarPeligro={false}
-        colorConfirmar="var(--green, #22c55e)"
-        colorTextoConfirmar="#06210f"
-        mostrarLogo={true}
-        onConfirm={() => marcarListoRetiro(listoPedido)}
-        onCancel={() => setListoPedido(null)}
+          titulo="Marcar listo para retirar"
+          mensaje={`¿Confirmas que el pedido #${listoPedido.id.slice(0, 8)} ya está listo para que el cliente lo retire en tienda?`}
+          textoCancelar="Cancelar"
+          textoConfirmar="Sí, está listo"
+          textoCargando="Guardando…"
+          confirmarPeligro={false}
+          colorConfirmar="var(--green, #22c55e)"
+          colorTextoConfirmar="#06210f"
+          mostrarLogo={true}
+          onConfirm={() => marcarListoRetiro(listoPedido)}
+          onCancel={() => setListoPedido(null)}
         />
       )}
 

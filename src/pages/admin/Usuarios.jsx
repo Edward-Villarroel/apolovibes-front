@@ -1,11 +1,97 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight, FileText, Plus, RefreshCw, Search, ShoppingBag, Trash2, Users } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, FileText, KeyRound, Mail, Plus, RefreshCw, Search, ShoppingBag, Trash2, User, Users } from 'lucide-react'
 import { usuariosApi } from '../../services/usuarios.js'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
+import SelectOpciones from '../../components/SelectOpciones.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { mediaPath } from '../../utils/media.js'
 
 function numero(valor) {
   return Number(valor || 0).toLocaleString('es-CL')
+}
+
+const ROLES_ALTA = [
+  { value: 'empleado', label: 'Empleado' },
+  { value: 'admin', label: 'Administrador' },
+]
+
+const OPCIONES_ROL_FILTRO = [
+  { value: 'todos', label: 'Todos los usuarios' },
+  { value: 'cliente', label: 'Cliente' },
+  { value: 'empleado', label: 'Empleado' },
+  { value: 'admin', label: 'Administrador' },
+]
+
+const OPCIONES_CUENTA_FILTRO = [
+  { value: 'todos', label: 'Todas las cuentas' },
+  { value: 'empresa', label: 'Cuenta de empresa' },
+  { value: 'personal', label: 'Cuenta personal' },
+]
+
+const overlayModal = {
+  position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.49)',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
+  zIndex: 9999, backdropFilter: 'blur(4px)', padding: 20,
+}
+
+const modalCardStyle = {
+  background: 'var(--surface)', borderRadius: 20,
+  width: '100%', maxWidth: 520, maxHeight: '90vh',
+  boxShadow: '0 20px 60px rgba(0,0,0,.3)', position: 'relative',
+  display: 'flex', flexDirection: 'column', overflow: 'hidden',
+}
+
+const inputModalStyle = {
+  width: '100%', padding: '11px 14px', borderRadius: 10,
+  border: '1px solid var(--line)', background: 'var(--bg)',
+  color: 'var(--input-text)', fontSize: 14, outline: 'none',
+  boxSizing: 'border-box',
+}
+
+const labelModalStyle = {
+  fontSize: 12, color: 'var(--text-dim)', display: 'block', marginBottom: 6,
+}
+
+const analizarPassword = (pw) => {
+  const reqs = [
+    { id: 'largo', label: 'Mínimo 8 caracteres', ok: pw.length >= 8 },
+    { id: 'variedad', label: 'Mayúsculas y minúsculas', ok: /[a-z]/.test(pw) && /[A-Z]/.test(pw) },
+    { id: 'numero', label: 'Al menos un número', ok: /\d/.test(pw) },
+    { id: 'simbolo', label: 'Al menos un símbolo', ok: /[^A-Za-z0-9]/.test(pw) },
+  ]
+  const puntos = reqs.filter(r => r.ok).length
+  if (!pw) return { reqs, puntos, nivel: null, color: null }
+  const nivel = puntos <= 1 ? 'Insegura' : puntos === 2 ? 'Débil' : puntos === 3 ? 'Media' : 'Segura'
+  const color = puntos <= 1 ? '#ef4444' : puntos === 2 ? '#f59e0b' : puntos === 3 ? '#eab308' : '#22c55e'
+  return { reqs, puntos, nivel, color }
+}
+
+function validarAltaUsuario(form) {
+  const errores = {}
+  const nombre = form.nombre.trim()
+  const apellido = form.apellido.trim()
+  const email = form.email.trim()
+  const password = form.password
+
+  if (!nombre) errores.nombre = 'El nombre es obligatorio'
+  else if (nombre.length > 60) errores.nombre = 'El nombre es demasiado largo'
+
+  if (!apellido) errores.apellido = 'El apellido es obligatorio'
+  else if (apellido.length > 60) errores.apellido = 'El apellido es demasiado largo'
+
+  if (!email) errores.email = 'El correo electrónico es obligatorio'
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errores.email = 'Ingresa un correo electrónico válido'
+
+  if (!password) errores.password = 'La contraseña es obligatoria'
+  else {
+    const f = analizarPassword(password)
+    if (!f.reqs.every(r => r.ok)) errores.password = 'La contraseña no cumple los requisitos de seguridad'
+  }
+
+  if (!['empleado', 'admin'].includes(form.rol)) errores.rol = 'Selecciona un rol válido'
+
+  return errores
 }
 
 // ---------- tarjeta de resumen ----------
@@ -106,121 +192,258 @@ function BadgeEstado({ activo }) {
 // ---------- modal alta usuario ----------
 
 function ModalAltaUsuario({ abierto, onCerrar, onGuardar, guardando, error }) {
-  const [form, setForm] = useState({
-    nombre: '',
-    apellido: '',
-    email: '',
-    password: '',
-    rol: 'cliente',
-  })
+  const [form, setForm] = useState({ nombre: '', apellido: '', email: '', password: '', rol: 'empleado' })
+  const [errores, setErrores] = useState({})
+  const [tocado, setTocado] = useState({})
+  const [mostrarPassword, setMostrarPassword] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!abierto) return undefined
+    const scrollY = window.scrollY
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.width = '100%'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = ''
+      document.body.style.top = ''
+      document.body.style.width = ''
+      document.body.style.overflow = ''
+      window.scrollTo(0, scrollY)
+    }
+  }, [abierto])
 
   useEffect(() => {
     if (abierto) {
-      setForm({ nombre: '', apellido: '', email: '', password: '', rol: 'cliente' })
+      setForm({ nombre: '', apellido: '', email: '', password: '', rol: 'empleado' })
+      setErrores({})
+      setTocado({})
+      setMostrarPassword(false)
     }
   }, [abierto])
 
   if (!abierto) return null
 
-  const cambiar = (campo, valor) => setForm(f => ({ ...f, [campo]: valor }))
+  const fortaleza = analizarPassword(form.password)
 
-  return (
-    <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(0,0,0,.49)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      zIndex: 9999, backdropFilter: 'blur(4px)',
-    }} onClick={onCerrar}>
-      <div style={{
-        background: 'var(--surface)', borderRadius: 16, padding: '32px 28px',
-        width: '100%', maxWidth: 440, boxShadow: '0 20px 60px rgba(0,0,0,.3)',
-        textAlign: 'center', maxHeight: '90vh', overflowY: 'auto',
-      }} onClick={e => e.stopPropagation()}>
-        <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>
-          Crear usuario
-        </h3>
-        <p style={{ margin: '0 0 20px', fontSize: 13, color: 'var(--text)' }}>
-          El usuario podrá iniciar sesión con los datos que definas.
-        </p>
+  const cambiar = (campo, valor) => {
+    setForm(f => ({ ...f, [campo]: valor }))
+    if (tocado[campo]) {
+      const siguientes = validarAltaUsuario({ ...form, [campo]: valor })
+      setErrores(prev => ({ ...prev, [campo]: siguientes[campo] }))
+    }
+  }
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
-          <input
-            value={form.nombre}
-            onChange={e => cambiar('nombre', e.target.value)}
-            placeholder="Nombre"
-            aria-label="Nombre"
-            style={{
-              width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)',
-              background: 'var(--bg)', color: 'var(--text-on-bg)', fontSize: 13, boxSizing: 'border-box',
-            }}
-          />
-          <input
-            value={form.apellido}
-            onChange={e => cambiar('apellido', e.target.value)}
-            placeholder="Apellido (obligatorio para clientes)"
-            aria-label="Apellido"
-            style={{
-              width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)',
-              background: 'var(--bg)', color: 'var(--text-on-bg)', fontSize: 13, boxSizing: 'border-box',
-            }}
-          />
-          <input
-            value={form.email}
-            onChange={e => cambiar('email', e.target.value)}
-            placeholder="Correo electrónico"
-            type="email"
-            aria-label="Correo electrónico"
-            style={{
-              width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)',
-              background: 'var(--bg)', color: 'var(--text-on-bg)', fontSize: 13, boxSizing: 'border-box',
-            }}
-          />
-          <input
-            value={form.password}
-            onChange={e => cambiar('password', e.target.value)}
-            placeholder="Contraseña (mínimo 8 caracteres)"
-            type="password"
-            aria-label="Contraseña"
-            style={{
-              width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)',
-              background: 'var(--bg)', color: 'var(--text-on-bg)', fontSize: 13, boxSizing: 'border-box',
-            }}
-          />
-          <div>
-            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>Rol inicial</p>
-            <select
-              value={form.rol}
-              onChange={e => cambiar('rol', e.target.value)}
-              aria-label="Rol inicial"
+  const marcarTocado = (campo) => {
+    setTocado(prev => ({ ...prev, [campo]: true }))
+    const siguientes = validarAltaUsuario(form)
+    setErrores(prev => ({ ...prev, [campo]: siguientes[campo] }))
+  }
+
+  const enviar = (e) => {
+    e.preventDefault()
+    const siguientes = validarAltaUsuario(form)
+    setErrores(siguientes)
+    setTocado({ nombre: true, apellido: true, email: true, password: true, rol: true })
+    if (Object.keys(siguientes).length > 0) return
+    onGuardar({
+      nombre: form.nombre.trim(),
+      apellido: form.apellido.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      rol: form.rol,
+    })
+  }
+
+  const errorCampo = (campo) => tocado[campo] && errores[campo]
+
+  return createPortal(
+    <div style={overlayModal} onClick={onCerrar}>
+      <div style={modalCardStyle} onClick={e => e.stopPropagation()}>
+        <button
+          onClick={onCerrar}
+          aria-label="Cerrar"
+          style={{
+            position: 'absolute', top: 16, right: 18, background: 'none',
+            border: 'none', color: 'var(--text-dim)', fontSize: 20, cursor: 'pointer', zIndex: 4, lineHeight: 1,
+          }}
+        >
+          &times;
+        </button>
+
+        <style>{`
+          .modal-scroll::-webkit-scrollbar { width: 6px; }
+          .modal-scroll::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+          .modal-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+          .modal-scroll::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+          .modal-scroll { scrollbar-gutter: stable; }
+        `}</style>
+
+        <div style={{
+          flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10,
+          padding: '15px 52px 13px', background: 'var(--surface)', borderBottom: '1px solid var(--line)',
+        }}>
+          <img src={mediaPath('apolo-vibes-logo.webp')} alt="Logo" loading="lazy" decoding="async" width="447" height="512" style={{ height: 60, width: 'auto', marginBottom: -10 }} />
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text)', fontFamily: 'var(--font-display)' }}>
+            Crear usuario
+          </h2>
+        </div>
+
+        <div className="modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
+          <form id="form-alta-usuario" onSubmit={enviar} noValidate style={{ padding: '22px 36px 24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 16 }}>
+              <div>
+                <label style={labelModalStyle} htmlFor="alta-nombre">Nombre *</label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)', display: 'flex', pointerEvents: 'none' }}>
+                    <User size={16} />
+                  </span>
+                  <input
+                    id="alta-nombre"
+                    value={form.nombre}
+                    onChange={e => cambiar('nombre', e.target.value)}
+                    onBlur={() => marcarTocado('nombre')}
+                    placeholder="Nombre"
+                    style={{ ...inputModalStyle, paddingLeft: 34, borderColor: errorCampo('nombre') ? '#ef4444' : 'var(--line)' }}
+                  />
+                </div>
+                {errorCampo('nombre') && <p style={{ color: '#ef4444', fontSize: 12, margin: '6px 0 0' }}>{errores.nombre}</p>}
+              </div>
+
+              <div>
+                <label style={labelModalStyle} htmlFor="alta-apellido">Apellido *</label>
+                <div style={{ position: 'relative' }}>
+                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)', display: 'flex', pointerEvents: 'none' }}>
+                    <User size={16} />
+                  </span>
+                  <input
+                    id="alta-apellido"
+                    value={form.apellido}
+                    onChange={e => cambiar('apellido', e.target.value)}
+                    onBlur={() => marcarTocado('apellido')}
+                    placeholder="Apellido"
+                    style={{ ...inputModalStyle, paddingLeft: 34, borderColor: errorCampo('apellido') ? '#ef4444' : 'var(--line)' }}
+                  />
+                </div>
+                {errorCampo('apellido') && <p style={{ color: '#ef4444', fontSize: 12, margin: '6px 0 0' }}>{errores.apellido}</p>}
+              </div>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelModalStyle} htmlFor="alta-email">Correo electrónico *</label>
+              <div style={{ position: 'relative' }}>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)', display: 'flex', pointerEvents: 'none' }}>
+                  <Mail size={16} />
+                </span>
+                <input
+                  id="alta-email"
+                  type="email"
+                  value={form.email}
+                  onChange={e => cambiar('email', e.target.value)}
+                  onBlur={() => marcarTocado('email')}
+                  placeholder="Correo electrónico"
+                  style={{ ...inputModalStyle, paddingLeft: 34, borderColor: errorCampo('email') ? '#ef4444' : 'var(--line)' }}
+                />
+              </div>
+              {errorCampo('email') && <p style={{ color: '#ef4444', fontSize: 12, margin: '6px 0 0' }}>{errores.email}</p>}
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={labelModalStyle} htmlFor="alta-password">Contraseña *</label>
+              <div style={{ position: 'relative', marginBottom: 6 }}>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)', display: 'flex', pointerEvents: 'none', zIndex: 1 }}>
+                  <KeyRound size={16} />
+                </span>
+                <input
+                  id="alta-password"
+                  type={mostrarPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={e => cambiar('password', e.target.value)}
+                  onBlur={() => marcarTocado('password')}
+                  placeholder="Contraseña segura"
+                  style={{ ...inputModalStyle, paddingLeft: 34, paddingRight: 34, borderColor: errorCampo('password') ? '#ef4444' : 'var(--line)' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarPassword(v => !v)}
+                  aria-label={`${mostrarPassword ? 'Ocultar' : 'Mostrar'} contraseña`}
+                  style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', zIndex: 1, background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 4, display: 'flex' }}
+                >
+                  {mostrarPassword ? <Eye size={16} /> : <EyeOff size={16} />}
+                </button>
+              </div>
+
+              <div style={{ marginTop: 2, background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px' }}>
+                <div style={{ display: 'grid', gap: 3 }}>
+                  {fortaleza.reqs.map(r => (
+                    <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: r.ok ? '#22c55e' : 'var(--text-dim)', transition: 'color .15s' }}>
+                      <span style={{ fontSize: 12 }}>{r.ok ? '✓' : '○'}</span>
+                      {r.label}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
+                  {[1, 2, 3, 4].map(i => (
+                    <span
+                      key={i}
+                      style={{
+                        flex: 1, height: 4, borderRadius: 2, transition: 'background .15s',
+                        background: fortaleza.nivel && i <= fortaleza.puntos ? fortaleza.color : 'var(--line)',
+                      }}
+                    />
+                  ))}
+                </div>
+                <p style={{ fontSize: 11, fontWeight: 600, color: fortaleza.color || 'var(--text-dim)', margin: '4px 0 0', minHeight: 14 }}>
+                  {fortaleza.nivel || 'La fortaleza se actualiza mientras escribes'}
+                </p>
+              </div>
+              {errorCampo('password') && <p style={{ color: '#ef4444', fontSize: 12, margin: '6px 0 0' }}>{errores.password}</p>}
+            </div>
+
+            <div style={{ marginBottom: 0 }}>
+              <label style={labelModalStyle} id="alta-rol-label">Rol inicial *</label>
+              <SelectOpciones
+                options={ROLES_ALTA}
+                value={form.rol}
+                onChange={(v) => cambiar('rol', v)}
+                placeholder="Seleccionar rol..."
+              />
+              {errorCampo('rol') && <p style={{ color: '#ef4444', fontSize: 12, margin: '6px 0 0' }}>{errores.rol}</p>}
+            </div>
+          </form>
+        </div>
+
+        <div style={{ flexShrink: 0, padding: '14px 36px', background: 'var(--surface)', borderTop: '1px solid var(--line)' }}>
+          {error && <p style={{ color: '#ef4444', fontSize: 12, margin: '0 0 10px' }}>{error}</p>}
+          <div style={{ display: 'flex', gap: 12 }}>
+            <button
+              type="button"
+              onClick={onCerrar}
               style={{
-                width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                background: 'var(--bg)', color: 'var(--text-on-bg)', fontSize: 13, boxSizing: 'border-box',
+                flex: 1, padding: '12px 0', borderRadius: 10, border: '1px solid var(--line)',
+                background: 'transparent', color: 'var(--text-dim)', fontSize: 14, fontWeight: 500, cursor: 'pointer',
               }}
             >
-              <option value="cliente">Cliente</option>
-              <option value="empleado">Empleado</option>
-              <option value="admin">Administrador</option>
-            </select>
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="form-alta-usuario"
+              disabled={guardando}
+              style={{
+                flex: 2, padding: '12px 0', borderRadius: 10, border: 'none',
+                background: 'var(--accent)', color: 'var(--text)', fontSize: 14, fontWeight: 600,
+                cursor: guardando ? 'default' : 'pointer', opacity: guardando ? .7 : 1,
+              }}
+            >
+              {guardando ? 'Creando...' : 'Crear usuario'}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onGuardar(form)}
-            disabled={guardando}
-            style={{
-              marginTop: 8, padding: '10px 0', borderRadius: 10, border: 'none',
-              background: 'var(--accent)', color: '#fff', fontSize: 13, fontWeight: 600,
-              cursor: guardando ? 'not-allowed' : 'pointer', opacity: guardando ? 0.7 : 1,
-            }}
-          >
-            {guardando ? 'Creando...' : 'Crear usuario'}
-          </button>
-
-          {error && (
-            <p style={{ margin: 0, padding: '0 20px 12px', color: 'var(--red)', fontSize: 13 }}>{error}</p>
-          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -366,7 +589,6 @@ export default function Usuarios() {
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginBottom: 24 }}>
-        {/* Fila 1: título + acción principal */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: 0, color: 'var(--text-on-bg)' }}>Usuarios</h1>
@@ -385,7 +607,6 @@ export default function Usuarios() {
           </button>
         </div>
 
-        {/* Fila 2: barra de filtros */}
         <div style={{
           display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
           background: 'var(--line)', border: '1px solid var(--line)', borderRadius: 12, padding: 12,
@@ -394,7 +615,7 @@ export default function Usuarios() {
             <Search
               size={16}
               aria-hidden="true"
-              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-on-bg)', pointerEvents: 'none' }}
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-on-bg)', pointerEvents: 'none', zIndex: 1 }}
             />
             <input
               type="search"
@@ -409,41 +630,52 @@ export default function Usuarios() {
               }}
             />
           </div>
-          <select
-            value={filtroRol}
-            onChange={(e) => { setFiltroRol(e.target.value); setPagina(1) }}
-            aria-label="Filtrar por tipo de usuario"
-            style={{
-              flex: '0 1 220px', minHeight: 44, padding: '0 12px', borderRadius: 10,
-              border: '1px solid var(--line)', background: 'var(--input-bg)',
-              color: 'var(--text-on-bg)', fontSize: 14, boxSizing: 'border-box',
-            }}
-          >
-            <option value="todos">Todos los usuarios</option>
-            <option value="cliente">Cliente</option>
-            <option value="empleado">Empleado</option>
-            <option value="admin">Administrador</option>
-          </select>
-          <select
-            value={filtroCuenta}
-            onChange={(e) => { setFiltroCuenta(e.target.value); setPagina(1) }}
-            aria-label="Filtrar por tipo de cuenta"
-            style={{
-              flex: '0 1 280px', minHeight: 44, padding: '0 12px', borderRadius: 10,
-              border: '1px solid var(--line)', background: 'var(--input-bg)',
-              color: 'var(--text-on-bg)', fontSize: 14, boxSizing: 'border-box',
-            }}
-          >
-            <option value="todos">Todas las cuentas</option>
-            <option value="empresa">Cuenta de empresa</option>
-            <option value="personal">Cuenta personal</option>
-          </select>
+          <div style={{ flex: '0 1 220px', minWidth: 180 }}>
+            <SelectOpciones
+              options={OPCIONES_ROL_FILTRO}
+              value={filtroRol}
+              onChange={(v) => { setFiltroRol(v); setPagina(1) }}
+              placeholder="Todos los usuarios"
+            />
+          </div>
+          <div style={{ flex: '0 1 280px', minWidth: 200 }}>
+            <SelectOpciones
+              options={OPCIONES_CUENTA_FILTRO}
+              value={filtroCuenta}
+              onChange={(v) => { setFiltroCuenta(v); setPagina(1) }}
+              placeholder="Todas las cuentas"
+            />
+          </div>
         </div>
       </div>
 
-      {cargando && usuarios.length === 0 ? (
-        <p style={{ color: 'var(--text-on-bg)' }}>Cargando usuarios…</p>
-      ) : error ? (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 24 }}>
+        <TarjetaResumen
+          icon={Users}
+          label="Usuarios registrados"
+          valor={cargando && usuarios.length === 0 ? '—' : numero(usuarios.length)}
+          detalle={cargando && usuarios.length === 0 ? 'Cargando datos...' : `${numero(resumen.activos)} activos · ${numero(usuarios.length - resumen.activos)} bloqueados`}
+        />
+        <TarjetaResumen
+          icon={ShoppingBag}
+          label="Productos comprados"
+          valor={cargando && usuarios.length === 0 ? '—' : numero(resumen.productos)}
+          detalle="Unidades en pedidos pagados"
+        />
+        <TarjetaResumen
+          icon={FileText}
+          label="Cotizaciones pedidas"
+          valor={cargando && usuarios.length === 0 ? '—' : numero(resumen.pedidas)}
+        >
+          {!cargando || usuarios.length > 0 ? (
+            <BarraCotizaciones total={resumen.pedidas} aprobadas={resumen.aprobadas} rechazadas={resumen.rechazadas} />
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--text-on-bg)', opacity: 0.8 }}>Cargando datos...</div>
+          )}
+        </TarjetaResumen>
+      </div>
+
+      {error ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--red, #ef4444)', fontSize: 13, flexWrap: 'wrap' }}>
           <AlertTriangle size={16} />
           No se pudo cargar el listado de usuarios: {error}
@@ -460,157 +692,148 @@ export default function Usuarios() {
             Reintentar
           </button>
         </div>
+      ) : cargando && usuarios.length === 0 ? (
+        <div className="admin-table-wrap">
+          <table className="admin-table admin-table--usuarios">
+            <thead>
+              <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                <th style={{ padding: '0 10px 12px' }}>Nombre</th>
+                <th style={{ padding: '0 10px 12px' }}>Correo</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Productos comprados</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Cotizaciones pedidas</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Aprobadas</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Rechazadas</th>
+                <th style={{ padding: '0 10px 12px' }}>Estado</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'right' }}>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderTop: '1px solid var(--surface-3)' }}>
+                <td colSpan={8} style={{ padding: '20px 10px', color: 'var(--text-on-bg)' }}>Cargando usuarios...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       ) : usuarios.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>Todavía no hay usuarios registrados.</p>
+      ) : filtrados.length === 0 ? (
+        <p style={{ color: 'var(--text-on-bg)' }}>
+          {!busqueda && filtroRol === 'todos' && filtroCuenta === 'todos'
+            ? 'No hay usuarios registrados.'
+            : `No hay usuarios que coincidan con${busqueda ? ` "${busqueda}"` : ''}${filtroRol !== 'todos' ? ` y rol "${filtroRol}"` : ''}${filtroCuenta !== 'todos' ? ` y cuenta "${filtroCuenta === 'empresa' ? 'empresa' : 'personal'}"` : ''}`}
+        </p>
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16, marginBottom: 24 }}>
-            <TarjetaResumen
-              icon={Users}
-              label="Usuarios registrados"
-              valor={numero(usuarios.length)}
-              detalle={`${numero(resumen.activos)} activos · ${numero(usuarios.length - resumen.activos)} bloqueados`}
-            />
-            <TarjetaResumen
-              icon={ShoppingBag}
-              label="Productos comprados"
-              valor={numero(resumen.productos)}
-              detalle="Unidades en pedidos pagados"
-            />
-            <TarjetaResumen
-              icon={FileText}
-              label="Cotizaciones pedidas"
-              valor={numero(resumen.pedidas)}
-            >
-              <BarraCotizaciones
-                total={resumen.pedidas}
-                aprobadas={resumen.aprobadas}
-                rechazadas={resumen.rechazadas}
-              />
-            </TarjetaResumen>
-          </div>
-
-          {filtrados.length === 0 ? (
-            <p style={{ color: 'var(--text-on-bg)' }}>
-              {!busqueda && filtroRol === 'todos' && filtroCuenta === 'todos'
-                ? 'No hay usuarios registrados.'
-                : `No hay usuarios que coincidan con${busqueda ? ` "${busqueda}"` : ''}${filtroRol !== 'todos' ? ` y rol "${filtroRol}"` : ''}${filtroCuenta !== 'todos' ? ` y cuenta "${filtroCuenta === 'empresa' ? 'empresa' : 'personal'}"` : ''}`}
-            </p>
-          ) : (
-            <>
-              <div className="admin-table-wrap">
-                <table className="admin-table admin-table--usuarios">
-                  <thead>
-                    <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
-                      <th style={{ padding: '0 10px 12px' }}>Nombre</th>
-                      <th style={{ padding: '0 10px 12px' }}>Correo</th>
-                      <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Productos comprados</th>
-                      <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Cotizaciones pedidas</th>
-                      <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Aprobadas</th>
-                      <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Rechazadas</th>
-                      <th style={{ padding: '0 10px 12px' }}>Estado</th>
-                      <th style={{ padding: '0 10px 12px', textAlign: 'right' }}>Acciones</th>
+          <div className="admin-table-wrap">
+            <table className="admin-table admin-table--usuarios">
+              <thead>
+                <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                  <th style={{ padding: '0 10px 12px' }}>Nombre</th>
+                  <th style={{ padding: '0 10px 12px' }}>Correo</th>
+                  <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Productos comprados</th>
+                  <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Cotizaciones pedidas</th>
+                  <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Aprobadas</th>
+                  <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Rechazadas</th>
+                  <th style={{ padding: '0 10px 12px' }}>Estado</th>
+                  <th style={{ padding: '0 10px 12px', textAlign: 'right' }}>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usuariosPagina.map(u => {
+                  const esPropia = esAdminActual && String(u.id) === String(usuarioActual?.id)
+                  const esEmpresa = String(u.email || '').toLowerCase().endsWith('@apolovibes.cl')
+                  return (
+                    <tr key={u.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span>{u.nombre_completo || '—'}</span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{u.email}</td>
+                      <CeldaNumero
+                        valor={u.productos_comprados}
+                        titulo={`${numero(u.pedidos_pagados)} ${Number(u.pedidos_pagados) === 1 ? 'pedido pagado' : 'pedidos pagados'}`}
+                      />
+                      <CeldaNumero valor={u.cotizaciones_pedidas} />
+                      <CeldaNumero valor={u.cotizaciones_aprobadas} color="var(--green, #22c55e)" />
+                      <CeldaNumero valor={u.cotizaciones_rechazadas} color="var(--red, #ef4444)" />
+                      <td style={{ padding: '13px 10px' }}>
+                        <BadgeEstado activo={u.activo} />
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'right' }}>
+                        {esPropia ? (
+                          <span style={{ fontSize: 11.5, color: 'var(--text-on-bg)' }}>Tu cuenta</span>
+                        ) : (
+                          <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'flex-end' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleEstado(u)}
+                              title={u.activo ? 'Bloquear cuenta' : 'Desbloquear cuenta'}
+                              style={{
+                                padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
+                                background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
+                              }}
+                            >
+                              {u.activo ? 'Bloquear' : 'Desbloquear'}
+                            </button>
+                            {u.rol === 'admin' ? (
+                              <button
+                                type="button"
+                                onClick={() => cambiarRol(u, 'cliente')}
+                                title="Quitar permisos de administrador"
+                                style={{
+                                  padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
+                                  background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
+                                }}
+                              >
+                                Quitar admin
+                              </button>
+                            ) : u.rol === 'empleado' ? (
+                              <button
+                                type="button"
+                                onClick={() => cambiarRol(u, 'cliente')}
+                                title="Quitar rol de empleado"
+                                style={{
+                                  padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
+                                  background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
+                                }}
+                              >
+                                Quitar empleado
+                              </button>
+                            ) : esEmpresa ? (
+                              <button
+                                type="button"
+                                onClick={() => cambiarRol(u, 'empleado')}
+                                title="Otorgar rol de empleado"
+                                style={{
+                                  padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
+                                  background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
+                                }}
+                              >
+                                Dar empleado
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => { setErrorAlta(null); setUsuarioEliminar(u) }}
+                              title="Eliminar usuario"
+                              aria-label="Eliminar usuario"
+                              style={{
+                                padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
+                                background: 'var(--input-bg)', color: 'var(--red, #ef4444)', fontSize: 11.5, cursor: 'pointer',
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {usuariosPagina.map(u => {
-                      const esPropia = esAdminActual && String(u.id) === String(usuarioActual?.id)
-                      const esEmpresa = String(u.email || '').toLowerCase().endsWith('@apolovibes.cl')
-                      return (
-                        <tr key={u.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
-                          <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span>{u.nombre_completo || '—'}</span>
-                            </div>
-                          </td>
-                          <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{u.email}</td>
-                          <CeldaNumero
-                            valor={u.productos_comprados}
-                            titulo={`${numero(u.pedidos_pagados)} ${Number(u.pedidos_pagados) === 1 ? 'pedido pagado' : 'pedidos pagados'}`}
-                          />
-                          <CeldaNumero valor={u.cotizaciones_pedidas} />
-                          <CeldaNumero valor={u.cotizaciones_aprobadas} color="var(--green, #22c55e)" />
-                          <CeldaNumero valor={u.cotizaciones_rechazadas} color="var(--red, #ef4444)" />
-                          <td style={{ padding: '13px 10px' }}>
-                            <BadgeEstado activo={u.activo} />
-                          </td>
-                          <td style={{ padding: '13px 10px', textAlign: 'right' }}>
-                            {esPropia ? (
-                              <span style={{ fontSize: 11.5, color: 'var(--text-on-bg)' }}>Tu cuenta</span>
-                            ) : (
-                              <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'flex-end' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleEstado(u)}
-                                  title={u.activo ? 'Bloquear cuenta' : 'Desbloquear cuenta'}
-                                  style={{
-                                    padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                                    background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
-                                  }}
-                                >
-                                  {u.activo ? 'Bloquear' : 'Desbloquear'}
-                                </button>
-                                {u.rol === 'admin' ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => cambiarRol(u, 'cliente')}
-                                    title="Quitar permisos de administrador"
-                                    style={{
-                                      padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                                      background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
-                                    }}
-                                  >
-                                    Quitar admin
-                                  </button>
-                                ) : u.rol === 'empleado' ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => cambiarRol(u, 'cliente')}
-                                    title="Quitar rol de empleado"
-                                    style={{
-                                      padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                                      background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
-                                    }}
-                                  >
-                                    Quitar empleado
-                                  </button>
-                                ) : esEmpresa ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => cambiarRol(u, 'empleado')}
-                                    title="Otorgar rol de empleado"
-                                    style={{
-                                      padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                                      background: 'var(--input-bg)', color: 'var(--text-on-bg)', fontSize: 11.5, cursor: 'pointer',
-                                    }}
-                                  >
-                                    Dar empleado
-                                  </button>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => { setErrorAlta(null); setUsuarioEliminar(u) }}
-                                  title="Eliminar usuario"
-                                  aria-label="Eliminar usuario"
-                                  style={{
-                                    padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)',
-                                    background: 'var(--input-bg)', color: 'var(--red, #ef4444)', fontSize: 11.5, cursor: 'pointer',
-                                  }}
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-            </>
-          )}
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {filtrados.length > 0 && (
             <div
@@ -679,12 +902,8 @@ export default function Usuarios() {
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 10 }}>
               <AlertTriangle size={32} style={{ color: 'var(--red, #ef4444)' }} />
             </div>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>
-              Error
-            </h3>
-            <p style={{ margin: '0 0 22px', fontSize: 13, color: 'var(--text)' }}>
-              {errorAlta}
-            </p>
+            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>Error</h3>
+            <p style={{ margin: '0 0 22px', fontSize: 13, color: 'var(--text)' }}>{errorAlta}</p>
             <button
               type="button"
               onClick={() => setErrorAlta(null)}
