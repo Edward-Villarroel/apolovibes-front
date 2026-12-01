@@ -14,16 +14,39 @@ export default function SelectOpciones({
   const { theme } = useTheme()
   const [abierto, setAbierto] = useState(false)
   const [hoverIdx, setHoverIdx] = useState(-1)
+  const [coords, setCoords] = useState(null)
   const contRef = useRef(null)
+  const botonRef = useRef(null)
+  const listaRef = useRef(null)
 
   function cerrar() {
     setAbierto(false)
     setHoverIdx(-1)
   }
 
+  function actualizarCoords() {
+    const boton = botonRef.current
+    if (!boton) return
+    const rect = boton.getBoundingClientRect()
+    const espacioAbajo = window.innerHeight - rect.bottom
+    const espacioArriba = rect.top
+    const maxLista = 180
+    const abrirArriba = espacioAbajo < 140 && espacioArriba > espacioAbajo
+    setCoords({
+      left: rect.left,
+      width: rect.width,
+      top: abrirArriba ? undefined : rect.bottom,
+      bottom: abrirArriba ? window.innerHeight - rect.top : undefined,
+      maxHeight: Math.max(90, Math.min(maxLista, (abrirArriba ? espacioArriba : espacioAbajo) - 8)),
+      abrirArriba,
+    })
+  }
+
   useEffect(() => {
     function clickFuera(e) {
-      if (contRef.current && !contRef.current.contains(e.target)) cerrar()
+      const dentroBoton = contRef.current?.contains(e.target)
+      const dentroLista = listaRef.current?.contains(e.target)
+      if (!dentroBoton && !dentroLista) cerrar()
     }
     function tecla(e) {
       if (e.key === 'Escape') cerrar()
@@ -40,6 +63,18 @@ export default function SelectOpciones({
     if (disabled) cerrar()
   }, [disabled])
 
+  useEffect(() => {
+    if (!abierto || disabled) return undefined
+    actualizarCoords()
+    const onCambio = () => actualizarCoords()
+    window.addEventListener('resize', onCambio)
+    window.addEventListener('scroll', onCambio, true)
+    return () => {
+      window.removeEventListener('resize', onCambio)
+      window.removeEventListener('scroll', onCambio, true)
+    }
+  }, [abierto, disabled])
+
   const esOscuro = theme === 'dark'
   const fondo = esOscuro ? 'var(--surface)' : '#ffff'
   const texto = esOscuro ? 'var(--text)' : 'var(--surface)'
@@ -55,13 +90,20 @@ export default function SelectOpciones({
     const nuevo = !abierto
     setAbierto(nuevo)
     setHoverIdx(-1)
-    if (nuevo) onAbierto?.()
+    if (nuevo) {
+      requestAnimationFrame(() => {
+        actualizarCoords()
+        botonRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      })
+      onAbierto?.()
+    }
   }
 
   return (
     <div ref={contRef} style={{ position: 'relative' }}>
       <button
         id={id}
+        ref={botonRef}
         type="button"
         disabled={disabled}
         onClick={toggle}
@@ -74,7 +116,7 @@ export default function SelectOpciones({
           background: fondo,
           border: `1px solid ${abierto ? 'var(--gold)' : 'var(--line)'}`,
           color: sinSeleccion ? 'var(--text-dim)' : texto,
-          borderRadius: abierto ? '8px 8px 0 0' : 8,
+          borderRadius: abierto ? (coords?.abrirArriba ? '0 0 8px 8px' : '8px 8px 0 0') : 8,
           padding: '10px 12px',
           fontSize: 14,
           textAlign: 'left',
@@ -93,25 +135,28 @@ export default function SelectOpciones({
         />
       </button>
 
-      {abierto && !disabled && (
+      {abierto && !disabled && coords && (
         <ul
+          ref={listaRef}
           role="listbox"
           style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            right: 0,
+            position: 'fixed',
+            top: coords.top,
+            bottom: coords.bottom,
+            left: coords.left,
+            width: coords.width,
             margin: 0,
             padding: 0,
             listStyle: 'none',
             background: fondo,
             border: '1px solid var(--gold)',
-            borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
+            borderTop: coords.abrirArriba ? '1px solid var(--gold)' : 'none',
+            borderBottom: coords.abrirArriba ? 'none' : '1px solid var(--gold)',
+            borderRadius: coords.abrirArriba ? '8px 8px 0 0' : '0 0 8px 8px',
             overflow: 'hidden',
-            zIndex: 40,
+            zIndex: 10050,
             boxShadow: '0 10px 24px rgba(0,0,0,.15)',
-            maxHeight: 115,
+            maxHeight: coords.maxHeight,
             overflowY: 'auto',
           }}
         >

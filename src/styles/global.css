@@ -1790,7 +1790,7 @@ label {
 .rv-btn{height:48px;border-radius:10px;border:0;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;transition:filter .15s}
 .rv-btn:hover:not(:disabled){filter:brightness(.94)}
 .rv-btn:disabled{opacity:.55;cursor:not-allowed}
-.rv-pri{background:var(--accent);color:var(--navy)}
+.rv-pri{background:var(--accent);color:#fff}
 .rv-blanco{color:#fff}
 .rv-danger{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--rv-red);background:transparent;color:var(--rv-red);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
 .rv-danger:hover{background:var(--rv-red-tint)}
@@ -1838,6 +1838,8 @@ label {
 .rv-field-qty{margin-bottom:22px}
 .rv-stepper{display:flex;gap:8px}
 .rv-qty{width:84px;text-align:center}
+.rv-qty::-webkit-outer-spin-button,.rv-qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.rv-qty[type=number]{-moz-appearance:textfield;appearance:textfield}
 .rv-subtotal{margin-left:auto;align-self:center;text-align:right}
 .rv-subtotal-val{font-size:16px}
 .rv-card-head{display:flex;justify-content:space-between;align-items:baseline}

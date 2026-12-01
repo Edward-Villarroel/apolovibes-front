@@ -871,7 +871,7 @@ export default function Pedidos() {
 
   useEffect(() => {
     const calcularFilas = () => {
-      const wrap = tablaRef.current;
+      const wrap = tableRef.current;
       if (!wrap) return;
 
       const filaEjemplo = wrap.querySelector('tbody tr');

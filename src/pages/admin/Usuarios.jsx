@@ -290,7 +290,7 @@ function ModalAltaUsuario({ abierto, onCerrar, onGuardar, guardando, error }) {
         </div>
 
         <div className="modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
-          <form id="form-alta-usuario" onSubmit={enviar} noValidate style={{ padding: '22px 36px 24px' }}>
+          <form id="form-alta-usuario" onSubmit={enviar} noValidate style={{ padding: '22px 36px 32px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 16 }}>
               <div>
                 <label style={labelModalStyle} htmlFor="alta-nombre">Nombre *</label>

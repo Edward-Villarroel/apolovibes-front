@@ -4,6 +4,7 @@ import { Trash2, Minus, Plus } from 'lucide-react';
 import { useProductos } from '../../context/ProductContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ventasApi } from '../../services/ventas.js';
+import SelectOpciones from '../../components/SelectOpciones.jsx';
 
 const MEDIOS = ['Efectivo', 'TUU'];
 const clp = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CL')}`;
@@ -265,32 +266,30 @@ export default function RegistrarVentaLocal() {
 
             <div className="rv-field">
               <label className="rv-lbl" htmlFor="rv-cat">Categoría</label>
-              <select
+              <SelectOpciones
                 id="rv-cat"
-                className="rv-fld"
                 value={categoriaActual}
-                onChange={(e) => { setCategoriaActual(e.target.value); setProductoActual(''); }}
-              >
-                <option value="">Todas las categorías</option>
-                {categorias.filter(c => c.cantidad > 0).map(c => (
-                  <option key={c.id} value={c.id}>{c.nombre}</option>
-                ))}
-              </select>
+                onChange={(val) => { setCategoriaActual(val); setProductoActual(''); }}
+                placeholder="Todas las categorías"
+                options={[
+                  { value: '', label: 'Todas las categorías' },
+                  ...categorias.filter(c => c.cantidad > 0).map(c => ({ value: c.id, label: c.nombre })),
+                ]}
+              />
             </div>
 
             <div className="rv-field">
               <label className="rv-lbl" htmlFor="rv-prod">Producto</label>
-              <select
+              <SelectOpciones
                 id="rv-prod"
-                className="rv-fld"
                 value={productoActual}
-                onChange={(e) => { setProductoActual(e.target.value); setCantidad(1); }}
-              >
-                <option value="">Selecciona un producto</option>
-                {productosFiltrados.map(p => (
-                  <option key={p.id} value={p.id}>{p.nombre} — {clp(p.precio)}</option>
-                ))}
-              </select>
+                onChange={(val) => { setProductoActual(val); setCantidad(1); }}
+                placeholder="Selecciona un producto"
+                options={[
+                  { value: '', label: 'Selecciona un producto' },
+                  ...productosFiltrados.map(p => ({ value: p.id, label: `${p.nombre} — ${clp(p.precio)}` })),
+                ]}
+              />
               {productoSel && (
                 <div className="rv-meta rv-stock">
                   Stock disponible: {productoSel.stock} {Number(productoSel.stock) === 1 ? 'unidad' : 'unidades'}
@@ -330,11 +329,6 @@ export default function RegistrarVentaLocal() {
           <div className="rv-card">
             <div className="rv-card-head">
               <h2 className="rv-h2">Carrito</h2>
-              {ticket.length > 0 && (
-                <span className="rv-count">
-                  {ticket.length} {ticket.length === 1 ? 'producto' : 'productos'} · {unidadesTicket} u.
-                </span>
-              )}
             </div>
 
             {ticket.length === 0 ? (
@@ -396,7 +390,7 @@ export default function RegistrarVentaLocal() {
               onClick={registrarVenta}
               disabled={registrando || ticket.length === 0}
             >
-              {registrando ? 'Registrando…' : ticket.length ? `Registrar venta · ${clp(totalConIva)}` : 'Registrar venta'}
+              {registrando ? 'Registrando…' : 'Registrar venta'}
             </button>
           </div>
         </section>
