@@ -51,8 +51,14 @@ function normalizarReporte(r) {
   };
 }
 
+const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`;
+const NUM = { fontVariantNumeric: 'tabular-nums' };
+
 function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
   useBloqueoScroll();
+
+  const tile = { background: FONDO_TARJETA, borderRadius: 12, padding: '12px 16px' };
+  const tileLabel = { fontSize: 12, fontWeight: 500, color: COLOR_APAGADO };
 
   return (
     <div
@@ -65,8 +71,8 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
     >
       <div
         style={{
-          position: 'relative', background: 'var(--surface)', borderRadius: 16,
-          width: '100%', maxWidth: 560, boxShadow: '0 20px 60px rgba(0,0,0,.3)',
+          position: 'relative', background: 'var(--surface)', borderRadius: 20,
+          width: '100%', maxWidth: 560, boxShadow: '0 24px 60px rgba(0,0,0,.35)',
           maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
         }}
         onClick={(e) => e.stopPropagation()}
@@ -79,89 +85,102 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
           .rv-modal-scroll { scrollbar-gutter: stable; }
         `}</style>
 
+        {/* Encabezado centrado */}
         <div style={{
-          flexShrink: 0, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center', gap: 8,
-          padding: '18px 52px 14px', background: 'var(--surface)',
-          borderBottom: `1px solid ${LINEA}`,
+          position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column',
+          alignItems: 'center', textAlign: 'center', gap: 8,
+          padding: '22px 64px 18px', borderBottom: `1px solid ${LINEA}`,
         }}>
+          <span style={{
+            position: 'absolute', top: 16, right: 18, fontSize: 12, fontWeight: 600,
+            padding: '5px 12px', borderRadius: 999, background: 'rgba(255,255,255,.10)', color: COLOR_TEXTO,
+          }}>
+            {detalle.n_ventas} {detalle.n_ventas === 1 ? 'venta' : 'ventas'}
+          </span>
           <img
             src={mediaPath('apolo-vibes-logo.webp')}
             alt="Apolo Vibes"
-            style={{ display: 'block', height: 64, width: 'auto', objectFit: 'contain', marginBottom: -6 }}
+            style={{ display: 'block', height: 64, width: 'auto', objectFit: 'contain' }}
           />
-          <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: COLOR_TEXTO }}>
-            {detalle.lugar}
-          </h3>
-          <p style={{ margin: 0, fontSize: 13, color: COLOR_APAGADO }}>{formatearFecha(detalle.fecha)}</p>
+          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: COLOR_TEXTO }}>{detalle.lugar}</h3>
+          <p style={{ margin: 0, fontSize: 14, color: COLOR_APAGADO }}>{formatearFecha(detalle.fecha)}</p>
         </div>
 
         <div className="rv-modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
-          <div style={{ padding: '20px 24px 20px' }}>
+          <div style={{ padding: '20px 24px' }}>
             {cargandoDetalle ? (
               <p style={{ color: COLOR_TEXTO, fontSize: 13 }}>Cargando detalle…</p>
             ) : (
               <>
+                {/* Resumen */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12, marginBottom: 22 }}>
+                  <div style={tile}>
+                    <div style={tileLabel}>Efectivo</div>
+                    <div style={{ ...NUM, fontSize: 18, fontWeight: 600, marginTop: 4, color: COLOR_TEXTO }}>{fmt(detalle.total_efectivo)}</div>
+                  </div>
+                  <div style={tile}>
+                    <div style={tileLabel}>TUU</div>
+                    <div style={{ ...NUM, fontSize: 18, fontWeight: 600, marginTop: 4, color: Number(detalle.total_tuu) ? COLOR_TEXTO : COLOR_APAGADO }}>{fmt(detalle.total_tuu)}</div>
+                  </div>
+                  <div style={{ ...tile, background: 'var(--accent)', color: '#0A2250' }}>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>Total general</div>
+                    <div style={{ ...NUM, fontSize: 22, fontWeight: 700, marginTop: 2 }}>{fmt(detalle.total)}</div>
+                  </div>
+                </div>
+
+                {/* Ventas */}
+                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: COLOR_APAGADO, marginBottom: 10 }}>
+                  Ventas
+                </div>
+
                 {(detalle.ventas || []).length === 0 ? (
                   <p style={{ color: COLOR_TEXTO, fontSize: 13 }}>Este reporte no tiene ventas.</p>
                 ) : (
                   detalle.ventas.map((venta, i) => (
-                    <div key={venta.id || i} style={{ borderTop: i === 0 ? 'none' : `1px solid ${LINEA}`, padding: '14px 0' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, marginBottom: 8 }}>
-                        <span style={{ color: COLOR_TEXTO }}>
-                          {formatearHora(venta.creado_en)} · {capitalizar(venta.medio_pago)}
+                    <div key={venta.id || i} style={{ background: FONDO_TARJETA, borderRadius: 12, padding: '14px 16px', marginBottom: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span style={{ ...NUM, fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
+                          {formatearHora(venta.creado_en)}
                         </span>
-                        <span style={{ fontFamily: 'var(--font-mono)', color: COLOR_TEXTO, fontWeight: 600 }}>
-                          ${totalVenta(venta).toLocaleString('es-CL')}
+                        <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'rgba(255,255,255,.10)', color: COLOR_TEXTO }}>
+                          {capitalizar(venta.medio_pago)}
+                        </span>
+                        <span style={{ ...NUM, marginLeft: 'auto', fontSize: 16, fontWeight: 700, color: COLOR_TEXTO }}>
+                          {fmt(totalVenta(venta))}
                         </span>
                       </div>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                        <tbody>
-                          {(venta.items || []).map((item) => (
-                            <tr key={item.producto_id}>
-                              <td style={{ padding: '2px 8px 2px 0', color: COLOR_TEXTO }}>{item.nombre}</td>
-                              <td style={{ padding: '2px 8px', color: COLOR_APAGADO, textAlign: 'right' }}>
-                                {item.cantidad} × ${Number(item.precio_unitario).toLocaleString('es-CL')}
-                              </td>
-                              <td style={{ padding: '2px 0 2px 8px', fontFamily: 'var(--font-mono)', color: COLOR_TEXTO, textAlign: 'right' }}>
-                                ${Number(item.subtotal ?? item.cantidad * item.precio_unitario).toLocaleString('es-CL')}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+
+                      <div style={{ height: 1, background: LINEA, margin: '12px 0 8px' }} />
+
+                      {(venta.items || []).map((item) => (
+                        <div
+                          key={item.producto_id}
+                          style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', columnGap: 16, padding: '3px 0', fontSize: 13 }}
+                        >
+                          <span style={{ color: COLOR_TEXTO, fontWeight: 500 }}>{item.nombre}</span>
+                          <span style={{ ...NUM, color: COLOR_APAGADO, textAlign: 'right' }}>
+                            {item.cantidad} × {fmt(item.precio_unitario)}
+                          </span>
+                          <span style={{ ...NUM, color: COLOR_TEXTO, textAlign: 'right', minWidth: 72 }}>
+                            {fmt(item.subtotal ?? item.cantidad * item.precio_unitario)}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   ))
                 )}
-
-                <div style={{
-                  borderTop: `1px solid ${LINEA}`, marginTop: 8, paddingTop: 14,
-                  display: 'flex', justifyContent: 'flex-end', gap: 18, flexWrap: 'wrap', fontSize: 13,
-                }}>
-                  <span style={{ color: COLOR_TEXTO }}>
-                    Efectivo <strong style={{ color: COLOR_TEXTO, fontFamily: 'var(--font-mono)' }}>${Number(detalle.total_efectivo || 0).toLocaleString('es-CL')}</strong>
-                  </span>
-                  <span style={{ color: COLOR_TEXTO }}>
-                    TUU <strong style={{ color: COLOR_TEXTO, fontFamily: 'var(--font-mono)' }}>${Number(detalle.total_tuu || 0).toLocaleString('es-CL')}</strong>
-                  </span>
-                  <span style={{ color: COLOR_TEXTO }}>
-                    Total <strong style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>${Number(detalle.total || 0).toLocaleString('es-CL')}</strong>
-                  </span>
-                </div>
               </>
             )}
           </div>
         </div>
 
-        <div style={{
-          flexShrink: 0, padding: '14px 36px', background: 'var(--surface)',
-          borderTop: `1px solid ${LINEA}`,
-        }}>
+        {/* Pie */}
+        <div style={{ flexShrink: 0, padding: '16px 24px 24px', borderTop: `1px solid ${LINEA}` }}>
           <button
             onClick={onClose}
             style={{
-              width: '100%', padding: '12px 0', borderRadius: 10, border: 'none',
-              background: 'var(--accent)', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+              width: '100%', height: 48, borderRadius: 12, border: 'none',
+              background: 'var(--accent)', color: '#0A2250', fontSize: 15, fontWeight: 600, cursor: 'pointer',
             }}
           >
             Cerrar
@@ -231,17 +250,41 @@ export default function ReporteVentas() {
     return reportes.slice(inicio, inicio + filasPorPagina);
   }, [reportes, pagina, filasPorPagina]);
 
+  const cacheDetalle = useRef({});
+  const abiertoId = useRef(null);
+
   async function abrirDetalle(reporte) {
+    abiertoId.current = reporte.id;
+
+    const guardado = cacheDetalle.current[reporte.id];
+    if (guardado) {
+      setDetalle(guardado);
+      setCargandoDetalle(false);
+      return;
+    }
+
+    setDetalle(normalizarReporte(reporte));
     setCargandoDetalle(true);
     setMensaje(null);
     try {
       const res = await ventasApi.detalleReporte(reporte.id);
-      setDetalle(normalizarReporte(res.reporte || res));
+      const completo = normalizarReporte(res.reporte || res);
+      cacheDetalle.current[reporte.id] = completo;
+      if (abiertoId.current === reporte.id) setDetalle(completo);
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      if (abiertoId.current === reporte.id) {
+        setDetalle(null);
+        setMensaje({ tipo: 'error', texto: err.message });
+      }
     } finally {
-      setCargandoDetalle(false);
+      if (abiertoId.current === reporte.id) setCargandoDetalle(false);
     }
+  }
+
+  function cerrarDetalle() {
+    abiertoId.current = null;
+    setDetalle(null);
+    setCargandoDetalle(false);
   }
 
   return (
@@ -264,53 +307,53 @@ export default function ReporteVentas() {
             <p style={{ color: 'var(--text-on-bg)' }}>Aún no hay reportes guardados.</p>
           ) : (
             <div className="admin-table-wrap" ref={tablaRef}>
-            <table className="admin-table admin-table--reportes">
-              <thead>
-                <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
-                  <th style={{ padding: '0 10px 12px' }}>Lugar</th>
-                  <th style={{ padding: '0 10px 12px' }}>Fecha</th>
-                  <th style={{ padding: '0 10px 12px' }}>Ventas</th>
-                  <th style={{ padding: '0 10px 12px' }}>Efectivo</th>
-                  <th style={{ padding: '0 10px 12px' }}>TUU</th>
-                  <th style={{ padding: '0 10px 12px' }}>Total</th>
-                  <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reportesPagina.map((r) => {
-                  const n = normalizarReporte(r);
-                  return (
-                    <tr
-                      key={r.id}
-                      style={{ borderTop: '1px solid var(--surface-3)', cursor: 'pointer' }}
-                      onClick={() => abrirDetalle(r)}
-                    >
-                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{r.lugar}</td>
-                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{formatearFecha(r.fecha)}</td>
-                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>{n.n_ventas}</td>
-                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
-                        ${Number(n.total_efectivo || 0).toLocaleString('es-CL')}
-                      </td>
-                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
-                        ${Number(n.total_tuu || 0).toLocaleString('es-CL')}
-                      </td>
-                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--green)' }}>
-                        ${Number(n.total || 0).toLocaleString('es-CL')}
-                      </td>
-                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                        <span
-                          style={{ cursor: 'pointer', display: 'inline-flex', color: 'var(--text-on-bg)' }}
-                          title="Ver detalle"
-                          aria-label="Ver detalle"
-                        >
-                          <Eye size={16} />
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+              <table className="admin-table admin-table--reportes">
+                <thead>
+                  <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                    <th style={{ padding: '0 10px 12px' }}>Lugar</th>
+                    <th style={{ padding: '0 10px 12px' }}>Fecha</th>
+                    <th style={{ padding: '0 10px 12px' }}>Ventas</th>
+                    <th style={{ padding: '0 10px 12px' }}>Efectivo</th>
+                    <th style={{ padding: '0 10px 12px' }}>TUU</th>
+                    <th style={{ padding: '0 10px 12px' }}>Total</th>
+                    <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportesPagina.map((r) => {
+                    const n = normalizarReporte(r);
+                    return (
+                      <tr
+                        key={r.id}
+                        style={{ borderTop: '1px solid var(--surface-3)', cursor: 'pointer' }}
+                        onClick={() => abrirDetalle(r)}
+                      >
+                        <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{r.lugar}</td>
+                        <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{formatearFecha(r.fecha)}</td>
+                        <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>{n.n_ventas}</td>
+                        <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
+                          ${Number(n.total_efectivo || 0).toLocaleString('es-CL')}
+                        </td>
+                        <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
+                          ${Number(n.total_tuu || 0).toLocaleString('es-CL')}
+                        </td>
+                        <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--green)' }}>
+                          ${Number(n.total || 0).toLocaleString('es-CL')}
+                        </td>
+                        <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                          <span
+                            style={{ cursor: 'pointer', display: 'inline-flex', color: 'var(--text-on-bg)' }}
+                            title="Ver detalle"
+                            aria-label="Ver detalle"
+                          >
+                            <Eye size={16} />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </>
@@ -372,7 +415,7 @@ export default function ReporteVentas() {
         <DetalleReporteModal
           detalle={detalle}
           cargandoDetalle={cargandoDetalle}
-          onClose={() => setDetalle(null)}
+          onClose={cerrarDetalle}
         />
       )}
     </>

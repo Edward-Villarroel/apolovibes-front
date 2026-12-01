@@ -360,7 +360,7 @@ export default function RegistrarVentaLocal() {
                   height="512"
                 />
                 <p className="rv-vacio">
-                  Aún no hay productos. Elige uno a la izquierda y agrégalo.
+                  Aún no hay productos en el carrito.
                 </p>
               </div>
             ) : (
