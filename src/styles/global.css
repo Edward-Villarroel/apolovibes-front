@@ -1977,3 +1977,17 @@ label {
   .db-row { grid-template-columns: 1.4fr 1fr; gap: 20px; }
   .db-card { padding: 22px; }
 }
+
+.rv-vacio-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 0;
+}
+.rv-vacio-img {
+  height: 100px;
+  width: auto;
+  display: block;
+  margin: 0 auto 8px;
+}

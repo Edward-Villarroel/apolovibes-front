@@ -5,6 +5,7 @@ import { useProductos } from '../../context/ProductContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ventasApi } from '../../services/ventas.js';
 import SelectOpciones from '../../components/SelectOpciones.jsx';
+import { mediaPath } from '../../utils/media.js';
 
 const MEDIOS = ['Efectivo', 'TUU'];
 const clp = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CL')}`;
@@ -193,6 +194,22 @@ export default function RegistrarVentaLocal() {
     <p className={`rv-msg ${mensaje.tipo === 'ok' ? 'ok' : 'error'}`} role="status">{mensaje.texto}</p>
   );
 
+  /* ───────── Cargando sesión ───────── */
+  if (cargando) {
+    return (
+      <div className="rv-root">
+        <div className="rv-wrap">
+          <header className="rv-head">
+            <div>
+              <h1 className="rv-title">Registrar venta</h1>
+            </div>
+          </header>
+          <p className="rv-vacio">Cargando…</p>
+        </div>
+      </div>
+    );
+  }
+
   /* ───────── Sin sesión: iniciar venta ───────── */
   if (!sesion) {
     return (
@@ -200,7 +217,7 @@ export default function RegistrarVentaLocal() {
         <div className="rv-wrap">
           <header className="rv-head">
             <div>
-                            <h1 className="rv-title">Registrar venta</h1>
+              <h1 className="rv-title">Registrar venta</h1>
             </div>
           </header>
           <Mensaje />
@@ -245,7 +262,7 @@ export default function RegistrarVentaLocal() {
 
         <header className="rv-head">
           <div>
-                        <h1 className="rv-title">Registrar venta</h1>
+            <h1 className="rv-title">Registrar venta</h1>
           </div>
           <div className="rv-session">
             <div>
@@ -332,9 +349,20 @@ export default function RegistrarVentaLocal() {
             </div>
 
             {ticket.length === 0 ? (
-              <p className="rv-vacio">
-                Aún no hay productos. Elige uno a la izquierda y agrégalo.
-              </p>
+              <div className="rv-vacio-box">
+                <img
+                  src={mediaPath('carritoVacio.webp')}
+                  alt="Carrito vacío"
+                  className="rv-vacio-img"
+                  loading="lazy"
+                  decoding="async"
+                  width="512"
+                  height="512"
+                />
+                <p className="rv-vacio">
+                  Aún no hay productos. Elige uno a la izquierda y agrégalo.
+                </p>
+              </div>
             ) : (
               <>
                 {ticket.map((t) => (

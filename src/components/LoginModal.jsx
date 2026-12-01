@@ -577,7 +577,7 @@ export default function LoginModal({ onClose }) {
                                 </p>
                             </div>
                         ) : pasoRecup === 1 ? (
-                            <form onSubmit={(ev) => { ev.preventDefault(); enviarCodigoRecuperacion() }}>
+                            <form noValidate onSubmit={(ev) => { ev.preventDefault(); enviarCodigoRecuperacion() }}>
                                 <div
                                     style={{
                                         width: 54, height: 54, borderRadius: '50%',
@@ -679,7 +679,7 @@ export default function LoginModal({ onClose }) {
                                 </div>
                             </form>
                         ) : (
-                            <form onSubmit={confirmarRecuperacion}>
+                            <form noValidate onSubmit={confirmarRecuperacion}>
                                 <label style={{ fontSize: 12, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>
                                     Nueva contraseña
                                 </label>
@@ -862,7 +862,7 @@ export default function LoginModal({ onClose }) {
                             </button>
                         </form>
                     ) : modo === 'login' ? (
-                        <form onSubmit={handleSubmit}>
+                        <form onSubmit={handleSubmit} noValidate>
                             <label style={{ fontSize: 12, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>
                                 Correo electronico
                             </label>
@@ -988,7 +988,7 @@ export default function LoginModal({ onClose }) {
                         <div>
                             {/* Paso 1: datos personales */}
                             {paso === 1 && (
-                                <form onSubmit={(ev) => { ev.preventDefault(); if (validarPaso1()) setPaso(2) }}>
+                                <form noValidate onSubmit={(ev) => { ev.preventDefault(); if (validarPaso1()) setPaso(2) }}>
                                     <label style={{ fontSize: 12, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>
                                         Nombre
                                     </label>
@@ -1102,7 +1102,7 @@ export default function LoginModal({ onClose }) {
 
                             {/* Paso 2: contraseña */}
                             {paso === 2 && (
-                                <form onSubmit={(ev) => { ev.preventDefault(); if (validarPaso2()) setPaso(3) }}>
+                                <form noValidate onSubmit={(ev) => { ev.preventDefault(); if (validarPaso2()) setPaso(3) }}>
                                     <label style={{ fontSize: 12, color: 'var(--text-dim)', display: 'block', marginBottom: 6 }}>
                                         Contraseña
                                     </label>
