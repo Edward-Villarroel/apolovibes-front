@@ -3,6 +3,7 @@ import { api } from '../../services/api.js'
 import { Plus, Trash2, Tag, Copy, Check, Search } from 'lucide-react'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
 import { mediaPath } from '../../utils/media.js'
+import { adminCache } from '../../utils/adminCache.js'
 
 const TIPOS = [
   { valor: 'porcentaje', etiqueta: 'Porcentaje' },
@@ -42,8 +43,9 @@ const ESTADOS = {
 }
 
 export default function CuponesAdmin() {
-  const [cupones, setCupones] = useState([])
-  const [loading, setLoading] = useState(true)
+  const cache = adminCache.get('cupones')
+  const [cupones, setCupones] = useState(cache || [])
+  const [loading, setLoading] = useState(!cache)
   const [error, setError] = useState('')
   const [eliminando, setEliminando] = useState(null)
   const [errorEliminar, setErrorEliminar] = useState('')
@@ -54,12 +56,14 @@ export default function CuponesAdmin() {
   const [copiado, setCopiado] = useState(null)
 
   async function cargar() {
-    setLoading(true)
+    if (!adminCache.has('cupones')) setLoading(true)
     try {
       const res = await api.get('/admin/cupones')
-      setCupones(res.cupones || [])
+      const lista = res.cupones || []
+      adminCache.set('cupones', lista)
+      setCupones(lista)
     } catch (e) {
-      setError(e.message || 'Error al cargar cupones')
+      if (!adminCache.has('cupones')) setError(e.message || 'Error al cargar cupones')
     } finally {
       setLoading(false)
     }
@@ -94,7 +98,11 @@ export default function CuponesAdmin() {
     if (!eliminando) return
     try {
       await api.del(`/admin/cupones/${eliminando.id}`)
-      setCupones(prev => prev.filter(c => c.id !== eliminando.id))
+      setCupones(prev => {
+        const next = prev.filter(c => c.id !== eliminando.id)
+        adminCache.set('cupones', next)
+        return next
+      })
       setErrorEliminar('')
       setEliminando(null)
     } catch (e) {
@@ -294,19 +302,15 @@ export default function CuponesAdmin() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-on-bg)', padding: '40px 20px' }}>
-                      <img
-                        src={mediaPath('cargando.webp')}
-                        alt=""
-                        decoding="async"
-                        width="512"
-                        height="512"
-                        style={{ display: 'block', height: 70, width: 'auto', margin: '0 auto 12px' }}
-                      />
-                      Cargando...
-                    </td>
-                  </tr>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <tr key={`sk-${i}`}>
+                      {Array.from({ length: 7 }).map((__, j) => (
+                        <td key={j} style={{ padding: '14px 12px' }}>
+                          <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 0 ? '70%' : j === 6 ? 18 : `${45 + (j * 10) % 30}%` }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
                 ) : visibles.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-on-bg)', padding: '40px 20px' }}>

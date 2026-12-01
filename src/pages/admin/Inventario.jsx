@@ -158,13 +158,11 @@ export default function Inventario() {
         </div>
       </div>
 
-      {cargando ? (
-        <p style={{ color: 'var(--text-on-bg)' }}>Cargando inventario…</p>
-      ) : productos.length === 0 ? (
+      {!cargando && productos.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>No hay productos en la base de datos.</p>
       ) : (
         <>
-          {productosStockBajo.length > 0 && (
+          {!cargando && productosStockBajo.length > 0 && (
             <div
               role="alert"
               style={{
@@ -208,7 +206,17 @@ export default function Inventario() {
                 </tr>
               </thead>
               <tbody>
-                {productosPagina.map((p) => (
+                {cargando && productos.length === 0 ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      {Array.from({ length: 12 }).map((__, j) => (
+                        <td key={j} style={{ padding: '13px 10px' }}>
+                          <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j >= 10 ? 16 : `${40 + (j * 9) % 35}%` }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : productosPagina.map((p) => (
                   <tr key={p.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
                     <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)', fontSize: 11 }}>{p.id?.slice(0, 8)}</td>
                     <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{nombreCategoria(p.categoria_id)}</td>

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Trash2, Minus, Plus } from 'lucide-react';
 import { useProductos } from '../../context/ProductContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ventasApi } from '../../services/ventas.js';
 import SelectOpciones from '../../components/SelectOpciones.jsx';
 import { mediaPath } from '../../utils/media.js';
+import PageLoader from '../../components/PageLoader.jsx';
 
 const MEDIOS = ['Efectivo', 'TUU'];
 const clp = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CL')}`;
@@ -33,7 +33,6 @@ function totalVenta(venta) {
 
 export default function RegistrarVentaLocal() {
   const { productos, categorias, actualizarLocal } = useProductos();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const [sesion, setSesion] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -170,10 +169,19 @@ export default function RegistrarVentaLocal() {
     setMensaje(null);
     try {
       await ventasApi.cerrarSesion(sesion.id);
-      navigate(user?.rol === 'empleado' ? '/admin/venta' : '/admin/reportes');
+      setSesion(null);
+      setVentasDia([]);
+      setTicket([]);
+      setProductoActual('');
+      setCategoriaActual('');
+      setCantidad(1);
+      setMedioPago('');
+      setMostrarCierre(false);
+      setMensaje({ tipo: 'ok', texto: 'Sesión de venta cerrada correctamente.' });
     } catch (err) {
       setMensaje({ tipo: 'error', texto: err.message });
       setMostrarCierre(false);
+    } finally {
       setCerrandoSesion(false);
     }
   }
@@ -204,7 +212,7 @@ export default function RegistrarVentaLocal() {
               <h1 className="rv-title">Registrar venta</h1>
             </div>
           </header>
-          <p className="rv-vacio">Cargando…</p>
+          <PageLoader />
         </div>
       </div>
     );

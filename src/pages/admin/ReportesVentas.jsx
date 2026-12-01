@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { ventasApi } from '../../services/ventas.js';
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js';
 import { mediaPath } from '../../utils/media.js';
+import { adminCache } from '../../utils/adminCache.js';
 
 const COLOR_TEXTO = 'var(--text)';
 const COLOR_APAGADO = 'var(--text-dim)';
@@ -109,7 +110,11 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
         <div className="rv-modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
           <div style={{ padding: '20px 24px' }}>
             {cargandoDetalle ? (
-              <p style={{ color: COLOR_TEXTO, fontSize: 13 }}>Cargando detalle…</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="db-skel" style={{ height: 54, borderRadius: 10 }} />
+                ))}
+              </div>
             ) : (
               <>
                 {/* Resumen */}
@@ -180,7 +185,7 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
             onClick={onClose}
             style={{
               width: '100%', height: 48, borderRadius: 12, border: 'none',
-              background: 'var(--accent)', color: '#0A2250', fontSize: 15, fontWeight: 600, cursor: 'pointer',
+              background: 'var(--accent)', color: '#fff', fontSize: 15, fontWeight: 600, cursor: 'pointer',
             }}
           >
             Cerrar
@@ -192,8 +197,9 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
 }
 
 export default function ReporteVentas() {
-  const [reportes, setReportes] = useState([]);
-  const [cargando, setCargando] = useState(true);
+  const cache = adminCache.get('reportes-ventas')
+  const [reportes, setReportes] = useState(cache || []);
+  const [cargando, setCargando] = useState(!cache);
   const [mensaje, setMensaje] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
@@ -206,9 +212,13 @@ export default function ReporteVentas() {
     (async () => {
       try {
         const res = await ventasApi.listarReportes();
-        if (activo) setReportes(res.reportes || []);
+        const lista = res.reportes || [];
+        if (activo) {
+          setReportes(lista);
+          adminCache.set('reportes-ventas', lista);
+        }
       } catch (err) {
-        if (activo) setMensaje({ tipo: 'error', texto: err.message });
+        if (activo && !adminCache.has('reportes-ventas')) setMensaje({ tipo: 'error', texto: err.message });
       } finally {
         if (activo) setCargando(false);
       }
@@ -293,34 +303,40 @@ export default function ReporteVentas() {
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text-on-bg)' }}>Reporte de Ventas</h1>
       </div>
 
-      {cargando ? (
-        <p style={{ color: 'var(--text-on-bg)' }}>Cargando…</p>
-      ) : (
-        <>
-          {mensaje && (
-            <p style={{ color: mensaje.tipo === 'ok' ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)', margin: '0 0 16px', fontSize: 13 }}>
-              {mensaje.texto}
-            </p>
-          )}
+      {mensaje && (
+        <p style={{ color: mensaje.tipo === 'ok' ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)', margin: '0 0 16px', fontSize: 13 }}>
+          {mensaje.texto}
+        </p>
+      )}
 
-          {reportes.length === 0 ? (
-            <p style={{ color: 'var(--text-on-bg)' }}>Aún no hay reportes guardados.</p>
-          ) : (
-            <div className="admin-table-wrap" ref={tablaRef}>
-              <table className="admin-table admin-table--reportes">
-                <thead>
-                  <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
-                    <th style={{ padding: '0 10px 12px' }}>Lugar</th>
-                    <th style={{ padding: '0 10px 12px' }}>Fecha</th>
-                    <th style={{ padding: '0 10px 12px' }}>Ventas</th>
-                    <th style={{ padding: '0 10px 12px' }}>Efectivo</th>
-                    <th style={{ padding: '0 10px 12px' }}>TUU</th>
-                    <th style={{ padding: '0 10px 12px' }}>Total</th>
-                    <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Detalle</th>
+      {!cargando && reportes.length === 0 ? (
+        <p style={{ color: 'var(--text-on-bg)' }}>Aún no hay reportes guardados.</p>
+      ) : (
+        <div className="admin-table-wrap" ref={tablaRef}>
+          <table className="admin-table admin-table--reportes">
+            <thead>
+              <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
+                <th style={{ padding: '0 10px 12px' }}>Lugar</th>
+                <th style={{ padding: '0 10px 12px' }}>Fecha</th>
+                <th style={{ padding: '0 10px 12px' }}>Ventas</th>
+                <th style={{ padding: '0 10px 12px' }}>Efectivo</th>
+                <th style={{ padding: '0 10px 12px' }}>TUU</th>
+                <th style={{ padding: '0 10px 12px' }}>Total</th>
+                <th style={{ padding: '0 10px 12px', textAlign: 'center' }}>Detalle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cargando ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                    {Array.from({ length: 7 }).map((__, j) => (
+                      <td key={j} style={{ padding: '13px 10px' }}>
+                        <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 6 ? 20 : `${55 + (j * 7) % 30}%` }} />
+                      </td>
+                    ))}
                   </tr>
-                </thead>
-                <tbody>
-                  {reportesPagina.map((r) => {
+                ))
+              ) : reportesPagina.map((r) => {
                     const n = normalizarReporte(r);
                     return (
                       <tr
@@ -354,9 +370,7 @@ export default function ReporteVentas() {
                   })}
                 </tbody>
               </table>
-            </div>
-          )}
-        </>
+        </div>
       )}
 
       {!cargando && reportes.length > 0 && (

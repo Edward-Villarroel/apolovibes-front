@@ -6,6 +6,7 @@ import ConfirmModal from '../../components/ConfirmModal.jsx'
 import SelectOpciones from '../../components/SelectOpciones.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { mediaPath } from '../../utils/media.js'
+import { adminCache } from '../../utils/adminCache.js'
 
 function numero(valor) {
   return Number(valor || 0).toLocaleString('es-CL')
@@ -450,8 +451,9 @@ function ModalAltaUsuario({ abierto, onCerrar, onGuardar, guardando, error }) {
 // ---------- componente principal ----------
 
 export default function Usuarios() {
-  const [usuarios, setUsuarios] = useState([])
-  const [cargando, setCargando] = useState(true)
+  const cacheUsuarios = adminCache.get('usuarios')
+  const [usuarios, setUsuarios] = useState(cacheUsuarios || [])
+  const [cargando, setCargando] = useState(!cacheUsuarios)
   const [error, setError] = useState(null)
   const [busqueda, setBusqueda] = useState('')
   const [filtroRol, setFiltroRol] = useState('todos')
@@ -470,16 +472,18 @@ export default function Usuarios() {
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
+    if (!adminCache.has('usuarios')) setCargando(true)
     setError(null)
     usuariosApi.listar()
       .then(res => {
         if (!vigente) return
-        setUsuarios(res.usuarios ?? [])
+        const lista = res.usuarios ?? []
+        adminCache.set('usuarios', lista)
+        setUsuarios(lista)
       })
       .catch(err => {
         if (!vigente) return
-        setError(err.message)
+        if (!adminCache.has('usuarios')) setError(err.message)
       })
       .finally(() => {
         if (vigente) setCargando(false)
@@ -654,14 +658,18 @@ export default function Usuarios() {
           icon={Users}
           label="Usuarios registrados"
           valor={cargando && usuarios.length === 0 ? '—' : numero(usuarios.length)}
-          detalle={cargando && usuarios.length === 0 ? 'Cargando datos...' : `${numero(resumen.activos)} activos · ${numero(usuarios.length - resumen.activos)} bloqueados`}
-        />
+          detalle={cargando && usuarios.length === 0 ? undefined : `${numero(resumen.activos)} activos · ${numero(usuarios.length - resumen.activos)} bloqueados`}
+        >
+          {cargando && usuarios.length === 0 && <span className="db-skel" style={{ display: 'block', height: 10, borderRadius: 6, width: '70%', marginTop: 8 }} />}
+        </TarjetaResumen>
         <TarjetaResumen
           icon={ShoppingBag}
           label="Productos comprados"
           valor={cargando && usuarios.length === 0 ? '—' : numero(resumen.productos)}
-          detalle="Unidades en pedidos pagados"
-        />
+          detalle={cargando && usuarios.length === 0 ? undefined : 'Unidades en pedidos pagados'}
+        >
+          {cargando && usuarios.length === 0 && <span className="db-skel" style={{ display: 'block', height: 10, borderRadius: 6, width: '60%', marginTop: 8 }} />}
+        </TarjetaResumen>
         <TarjetaResumen
           icon={FileText}
           label="Cotizaciones pedidas"
@@ -670,7 +678,7 @@ export default function Usuarios() {
           {!cargando || usuarios.length > 0 ? (
             <BarraCotizaciones total={resumen.pedidas} aprobadas={resumen.aprobadas} rechazadas={resumen.rechazadas} />
           ) : (
-            <div style={{ fontSize: 13, color: 'var(--text-on-bg)', opacity: 0.8 }}>Cargando datos...</div>
+            <span className="db-skel" style={{ display: 'block', height: 10, borderRadius: 6, width: '80%', marginTop: 8 }} />
           )}
         </TarjetaResumen>
       </div>
@@ -708,9 +716,15 @@ export default function Usuarios() {
               </tr>
             </thead>
             <tbody>
-              <tr style={{ borderTop: '1px solid var(--surface-3)' }}>
-                <td colSpan={8} style={{ padding: '20px 10px', color: 'var(--text-on-bg)' }}>Cargando usuarios...</td>
-              </tr>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                  {Array.from({ length: 8 }).map((__, j) => (
+                    <td key={j} style={{ padding: '13px 10px' }}>
+                      <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 7 ? 24 : `${45 + (j * 8) % 35}%` }} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

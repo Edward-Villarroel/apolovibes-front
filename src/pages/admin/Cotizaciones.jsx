@@ -9,6 +9,8 @@ import {
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js'
 import { mediaPath, urlMedia } from '../../utils/media.js'
 import { api } from '../../services/api.js'
+import ConfirmModal from '../../components/ConfirmModal.jsx'
+import { adminCache } from '../../utils/adminCache.js'
 
 const estilosEstado = {
   pendiente: { background: 'rgba(250,204,21,.16)', color: '#b45309' },
@@ -226,9 +228,11 @@ function FilaDatoModal({ icono: Icono, etiqueta, valor }) {
   )
 }
 
-function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usarSugerido, aprobar, rechazar }) {
+function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usarSugerido, aprobar, rechazar, eliminar }) {
   useBloqueoScroll()
   const [accionEnCurso, setAccionEnCurso] = useState(null)
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false)
+  const [errorEliminar, setErrorEliminar] = useState(null)
 
   const c = cotizacion
   const desc = leerDescripcion(c.descripcion)
@@ -236,8 +240,9 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
     ? `${[c.alto, c.ancho, c.largo].filter(Boolean).join(' × ')} ${c.unidad || 'cm'}`
     : desc.tamano
   const uso = c.uso || desc.uso
-  const color = c.color || desc.color
+  const colorDato = c.color || desc.color
   const pendiente = c.estado === 'pendiente'
+  const rechazada = c.estado === 'rechazada'
   const fecha = formatearFechaLarga(c.creado_en)
   const fechaIa = formatearFecha(c.ia_calculado_en)
   const estilo = estilosEstado[c.estado] || estilosEstado.pendiente
@@ -359,7 +364,7 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
                 {c.cantidad && <FilaDatoModal icono={Hash} valor={`Cantidad: ${c.cantidad}`} />}
                 {c.material && <FilaDatoModal icono={Layers} valor={`Material: ${c.material}`} />}
                 {uso && <FilaDatoModal icono={Tag} valor={`Uso: ${uso}`} />}
-                {color && <FilaDatoModal icono={Palette} valor={`Color: ${capitalizar(color)}`} />}
+                {colorDato && <FilaDatoModal icono={Palette} valor={`Color: ${capitalizar(colorDato)}`} />}
               </div>
             </div>
             {desc.detalles && (
@@ -638,6 +643,37 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
               </div>
             )}
 
+            {rechazada && (
+              <div style={{
+                background: 'rgba(140,18,18,.12)', border: '1px solid rgba(255,90,90,.35)',
+                borderRadius: 12, padding: 14, marginTop: 18,
+              }}>
+                <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FF9B9B', textAlign: 'center' }}>
+                  ¿Necesitas eliminar esta cotización?
+                </p>
+                <p style={{ margin: '0 0 12px', textAlign: 'center', fontSize: 12, color: COLOR_APAGADO, lineHeight: 1.5 }}>
+                  Esta acción eliminará la cotización rechazada de forma permanente.
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setErrorEliminar(null); setConfirmarEliminar(true) }}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      padding: '9px 14px', borderRadius: 10,
+                      border: '1px solid rgba(255,90,90,.45)', background: 'rgba(140,18,18,.18)',
+                      color: '#FF9B9B', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    Eliminar cotización
+                  </button>
+                </div>
+                {errorEliminar && (
+                  <p style={{ margin: '10px 0 0', fontSize: 12, color: '#FF9B9B', textAlign: 'center' }}>{errorEliminar}</p>
+                )}
+              </div>
+            )}
+
           </div>
         </div>
         <div style={{
@@ -659,14 +695,34 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
           </button>
         </div>
       </div>
+
+      {confirmarEliminar && (
+        <ConfirmModal
+          titulo="Eliminar cotización"
+          mensaje="Esta cotización rechazada se eliminará de forma permanente. ¿Seguro?"
+          textoCancelar="No, volver"
+          textoConfirmar="Sí, eliminar"
+          textoCargando="Eliminando..."
+          onCancel={() => setConfirmarEliminar(false)}
+          onConfirm={async () => {
+            try {
+              await eliminar(c.id)
+            } catch (e) {
+              setErrorEliminar(e.message || 'No se pudo eliminar la cotización')
+              setConfirmarEliminar(false)
+            }
+          }}
+        />
+      )}
     </div>
   )
 }
 
 export default function Cotizaciones() {
-  const [items, setItems] = useState([])
-  const [precios, setPrecios] = useState({})
-  const [cargando, setCargando] = useState(true)
+  const cache = adminCache.get('cotizaciones')
+  const [items, setItems] = useState(cache?.items || [])
+  const [precios, setPrecios] = useState(cache?.precios || {})
+  const [cargando, setCargando] = useState(!cache)
   const [error, setError] = useState(null)
   const [detalle, setDetalle] = useState(null)
   const [pagina, setPagina] = useState(1)
@@ -677,24 +733,27 @@ export default function Cotizaciones() {
   }, [])
 
   async function cargarCotizaciones() {
-    setCargando(true)
+    if (!adminCache.has('cotizaciones')) setCargando(true)
     setError(null)
     try {
       const data = await api.get('/cotizaciones')
       const lista = Array.isArray(data) ? data : []
       setItems(lista)
-      const iniciales = {}
-      lista.forEach((c) => {
-        if (c.precio_estimado_ia && !(c.id in precios)) {
-          iniciales[c.id] = Math.round(c.precio_estimado_ia)
-        }
+      setPrecios((prev) => {
+        const siguiente = { ...prev }
+        lista.forEach((c) => {
+          if (c.precio_estimado_ia && !(c.id in siguiente)) {
+            siguiente[c.id] = Math.round(c.precio_estimado_ia)
+          }
+        })
+        adminCache.set('cotizaciones', { items: lista, precios: siguiente })
+        return siguiente
       })
-      if (Object.keys(iniciales).length > 0) {
-        setPrecios((prev) => ({ ...prev, ...iniciales }))
+      if (!adminCache.get('cotizaciones')?.items) {
+        adminCache.set('cotizaciones', { items: lista, precios: {} })
       }
-      setPagina(1)
     } catch (e) {
-      setError(e.message)
+      if (!adminCache.has('cotizaciones')) setError(e.message)
     } finally {
       setCargando(false)
     }
@@ -715,7 +774,11 @@ export default function Cotizaciones() {
     }
     try {
       await api.patch(`/cotizaciones/${id}`, { estado: 'aprobada', precio: Number(precio) })
-      setItems((prev) => prev.map((c) => (c.id === id ? { ...c, estado: 'aprobada', precio: Number(precio) } : c)))
+      setItems((prev) => {
+        const next = prev.map((c) => (c.id === id ? { ...c, estado: 'aprobada', precio: Number(precio) } : c))
+        adminCache.set('cotizaciones', { items: next, precios })
+        return next
+      })
       setDetalle((prev) => (prev && prev.id === id ? { ...prev, estado: 'aprobada', precio: Number(precio) } : prev))
     } catch (e) {
       alert(e.message || 'No se pudo aprobar la cotización')
@@ -725,11 +788,25 @@ export default function Cotizaciones() {
   async function rechazar(id) {
     try {
       await api.patch(`/cotizaciones/${id}`, { estado: 'rechazada' })
-      setItems((prev) => prev.map((c) => (c.id === id ? { ...c, estado: 'rechazada' } : c)))
+      setItems((prev) => {
+        const next = prev.map((c) => (c.id === id ? { ...c, estado: 'rechazada' } : c))
+        adminCache.set('cotizaciones', { items: next, precios })
+        return next
+      })
       setDetalle((prev) => (prev && prev.id === id ? { ...prev, estado: 'rechazada' } : prev))
     } catch (e) {
       alert(e.message || 'No se pudo rechazar la cotización')
     }
+  }
+
+  async function eliminar(id) {
+    await api.del(`/cotizaciones/${id}`)
+    setItems((prev) => {
+      const next = prev.filter((c) => c.id !== id)
+      adminCache.set('cotizaciones', { items: next, precios })
+      return next
+    })
+    setDetalle((prev) => (prev && prev.id === id ? null : prev))
   }
 
   const totalPaginas = Math.max(1, Math.ceil(items.length / filasPorPagina))
@@ -750,11 +827,9 @@ export default function Cotizaciones() {
 
 
 
-      {cargando && items.length === 0 ? (
-        <p style={{ color: 'var(--text-on-bg)' }}>Cargando cotizaciones...</p>
-      ) : error ? (
+      {error ? (
         <p style={{ color: 'var(--red, #ef4444)', fontSize: 13 }}>{error}</p>
-      ) : items.length === 0 ? (
+      ) : !cargando && items.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>No hay cotizaciones todavía.</p>
       ) : (
         <>
@@ -766,7 +841,7 @@ export default function Cotizaciones() {
                 <th style={{ padding: '0 10px 12px' }}>Cotización</th>
                 <th style={{ padding: '0 10px 12px' }}>Fecha/Hora</th>
                 <th style={{ padding: '0 10px 12px' }}>Cliente</th>
-                <th style={{ padding: '0 10px 12px' }}>Correo</th>   
+                <th style={{ padding: '0 10px 12px' }}>Correo</th>
                 <th style={{ padding: '0 10px 12px' }}>Material</th>
                 <th style={{ padding: '0 10px 12px' }}>Precio sugerido</th>
                 <th style={{ padding: '0 10px 12px' }}>Detalle</th>
@@ -774,7 +849,17 @@ export default function Cotizaciones() {
               </tr>
             </thead>
             <tbody>
-              {pedidosPagina.map((c) => {
+              {cargando ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                    {Array.from({ length: 9 }).map((__, j) => (
+                      <td key={j} style={{ padding: '13px 10px' }}>
+                        <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 0 ? 36 : `${50 + (j * 9) % 35}%`, margin: '0 auto' }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : pedidosPagina.map((c) => {
                 const fecha = formatearFecha(c.creado_en)
                 const estilo = estilosEstado[c.estado] || estilosEstado.pendiente
                 return (
@@ -813,6 +898,7 @@ export default function Cotizaciones() {
           </table>
           </div>
 
+          {!cargando && items.length > 0 && (
           <div
             style={{
               position: 'sticky',
@@ -878,6 +964,7 @@ export default function Cotizaciones() {
               Mostrando {(pagina - 1) * filasPorPagina + 1} - {Math.min(pagina * filasPorPagina, items.length)} de {items.length}
             </span>
           </div>
+          )}
         </>
       )}
 
@@ -890,6 +977,7 @@ export default function Cotizaciones() {
           usarSugerido={usarSugerido}
           aprobar={aprobar}
           rechazar={rechazar}
+          eliminar={eliminar}
         />
       )}
     </>

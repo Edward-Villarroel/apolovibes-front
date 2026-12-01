@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CreditCard, FileText, Package, ChevronRight } from 'lucide-react'
 import { productoApi } from '../../services/products.js'
 import { reportesApi } from '../../services/reportes.js'
+import { adminCache } from '../../utils/adminCache.js'
 
 const RUTAS = {
   pedidos: '/admin/pedidos',
@@ -239,25 +240,28 @@ function Panel({ title, sub, to, children }) {
 }
 
 export default function Dashboard() {
-  const [topProductos, setTopProductos] = useState([]);
+  const cache = adminCache.get('dashboard') || {};
+  const [topProductos, setTopProductos] = useState(cache.topProductos || []);
   const [errorTopProductos, setErrorTopProductos] = useState(null);
 
-  const [reporte, setReporte] = useState(null);
-  const [cargandoReporte, setCargandoReporte] = useState(true);
+  const [reporte, setReporte] = useState(cache.reporte || null);
+  const [cargandoReporte, setCargandoReporte] = useState(!cache.reporte);
   const [errorReporte, setErrorReporte] = useState(null);
 
-  const [cargandoTop, setCargandoTop] = useState(true);
+  const [cargandoTop, setCargandoTop] = useState(!cache.topProductos);
 
   useEffect(() => {
     let vigente = true;
     productoApi.masVendidos('todo', 5)
       .then(res => {
         if (!vigente) return;
-        setTopProductos(res.productos ?? []);
+        const lista = res.productos ?? [];
+        setTopProductos(lista);
+        adminCache.set('dashboard', { ...(adminCache.get('dashboard') || {}), topProductos: lista });
       })
       .catch(err => {
         if (!vigente) return;
-        setErrorTopProductos(err.message);
+        if (!adminCache.get('dashboard')?.topProductos) setErrorTopProductos(err.message);
       })
       .finally(() => { if (vigente) setCargandoTop(false); });
     return () => { vigente = false; };
@@ -269,10 +273,12 @@ export default function Dashboard() {
       try {
         const res = await reportesApi.resumen();
         if (!vigente) return;
-        setReporte(res.reporte || res || {});
+        const rep = res.reporte || res || {};
+        setReporte(rep);
+        adminCache.set('dashboard', { ...(adminCache.get('dashboard') || {}), reporte: rep });
       } catch (err) {
         if (!vigente) return;
-        setErrorReporte(err.message);
+        if (!adminCache.get('dashboard')?.reporte) setErrorReporte(err.message);
       } finally {
         if (vigente) setCargandoReporte(false);
       }

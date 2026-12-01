@@ -1792,8 +1792,8 @@ label {
 .rv-btn:disabled{opacity:.55;cursor:not-allowed}
 .rv-pri{background:var(--accent);color:#fff}
 .rv-blanco{color:#fff}
-.rv-danger{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--rv-red);background:transparent;color:var(--rv-red);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.rv-danger:hover{background:var(--rv-red-tint)}
+.rv-danger{height:44px;padding:0 18px;border-radius:8px;border:none;background:var(--red);color:#fff;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:filter .15s}
+.rv-danger:hover,.rv-danger:active{filter:brightness(.85)}
 .rv-chip{height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--rv-line-strong);background:transparent;font-size:14px;font-weight:600;color:var(--rv-ink);cursor:pointer}
 .rv-chip.on{background:var(--surface);border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent)}
 .rv-chip-efectivo.on{background:var(--rv-green-dark);color:#fff}

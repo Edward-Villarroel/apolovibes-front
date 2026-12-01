@@ -8,6 +8,7 @@ import { pedidosApi, TRANSPORTISTAS } from '../../services/orders.js';
 import ConfirmModal from '../../components/ConfirmModal.jsx';
 import { mediaPath, urlMedia } from '../../utils/media.js';
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js';
+import { adminCache } from '../../utils/adminCache.js';
 
 const ETIQUETAS_ESTADO = {
   pendiente: 'Pendiente',
@@ -796,11 +797,10 @@ function CodigoModal({ pedido, onConfirm, onCancel }) {
   )
 }
 
-let pedidosCache = null;
-
 export default function Pedidos() {
-  const [cargando, setCargando] = useState(true);
-  const [pedidos, setPedidos] = useState(pedidosCache ?? []);
+  const cache = adminCache.get('pedidos')
+  const [cargando, setCargando] = useState(!cache);
+  const [pedidos, setPedidos] = useState(cache || []);
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
   const [codigoModal, setCodigoModal] = useState(null);
@@ -827,14 +827,15 @@ export default function Pedidos() {
   }
 
   const cargar = useCallback(async () => {
-    setCargando(true);
+    if (!adminCache.has('pedidos')) setCargando(true);
     setError(null);
     try {
       const data = await pedidosApi.todos();
-      pedidosCache = data.pedidos || [];
-      setPedidos(pedidosCache);
+      const lista = data.pedidos || [];
+      adminCache.set('pedidos', lista);
+      setPedidos(lista);
     } catch (err) {
-      setError(err.message);
+      if (!adminCache.has('pedidos')) setError(err.message);
     } finally {
       setCargando(false);
     }
@@ -983,16 +984,14 @@ export default function Pedidos() {
         </div>
       </div>
 
-      {cargando && pedidos.length === 0 ? (
-        <p style={{ color: 'var(--text-on-bg)' }}>Cargando pedidos…</p>
-      ) : error ? (
+      {error && !cargando && pedidos.length === 0 ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--red, #ef4444)', fontSize: 13 }}>
           <AlertTriangle size={16} />
           {error}
         </div>
-      ) : pedidos.length === 0 ? (
+      ) : !cargando && pedidos.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>No hay pedidos registrados.</p>
-      ) : pedidosFiltrados.length === 0 ? (
+      ) : !cargando && pedidosFiltrados.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>No hay pedidos que coincidan con «{busqueda}»</p>
       ) : (
         <>
@@ -1016,7 +1015,17 @@ export default function Pedidos() {
                 </tr>
               </thead>
               <tbody>
-                {pedidosPagina.map(p => {
+                {cargando && pedidos.length === 0 ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      {Array.from({ length: 8 }).map((__, j) => (
+                        <td key={j} style={{ padding: '13px 10px' }}>
+                          <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 3 || j === 7 ? 20 : `${45 + (j * 11) % 35}%`, margin: '0 auto' }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : pedidosPagina.map(p => {
                   const esRetiro = p.entrega === 'retiro'
                   const bloqueado = p.estado === 'entregado' || p.estado === 'cancelado'
                   const sinSync = esRetiro || p.transportista === 'bluexpress' || bloqueado
