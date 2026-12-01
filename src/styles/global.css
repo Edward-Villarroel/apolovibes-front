@@ -1879,6 +1879,17 @@ label {
 .db-cargando, .db-vacio { font-size: 14px; color: var(--text-dim); padding: 8px 0; }
 
 .db-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.db-skel {
+  border-radius: 8px;
+  background: var(--rv-divider, rgba(0, 42, 94, .12));
+  animation: db-pulse 1.2s ease-in-out infinite;
+}
+.db-skel--chart { height: 168px; }
+.db-skel--fila { height: 38px; margin-bottom: 10px; }
+
+@keyframes db-pulse {
+  50% { opacity: .45; }
+}
 
 /* Resumen superior */
 .db-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

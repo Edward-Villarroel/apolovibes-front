@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ventasApi } from '../../services/ventas.js';
 
@@ -52,6 +52,7 @@ export default function ReporteVentas() {
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [filasPorPagina, setFilasPorPagina] = useState(6);
+  const tablaRef = useRef(null);
 
   useEffect(() => {
     let activo = true;
@@ -71,15 +72,25 @@ export default function ReporteVentas() {
 
   useEffect(() => {
     const calcularFilas = () => {
-      const disponible = window.innerHeight - 340;
-      const base = Math.floor(disponible / 60);
-      const maximo = window.innerWidth < 768 ? 5 : 12;
+      const wrap = tablaRef.current;
+      if (!wrap) return;
+
+      const filaEjemplo = wrap.querySelector('tbody tr');
+      const alturaFila = filaEjemplo ? filaEjemplo.getBoundingClientRect().height : 51;
+      const alturaHeader = wrap.querySelector('thead')?.getBoundingClientRect().height || 40;
+
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const alturaPaginacion = 120;
+      const disponible = window.innerHeight - top - alturaHeader - alturaPaginacion;
+
+      const base = Math.floor(disponible / alturaFila);
+      const maximo = window.innerWidth < 768 ? 5 : 30;
       setFilasPorPagina(Math.max(3, Math.min(base, maximo)));
     };
     calcularFilas();
     window.addEventListener('resize', calcularFilas);
     return () => window.removeEventListener('resize', calcularFilas);
-  }, []);
+  }, [cargando, reportes.length, mensaje]);
 
   const totalPaginas = Math.max(1, Math.ceil(reportes.length / filasPorPagina));
 
@@ -124,7 +135,7 @@ export default function ReporteVentas() {
           {reportes.length === 0 ? (
             <p style={{ color: 'var(--text-on-bg)' }}>Aún no hay reportes guardados.</p>
           ) : (
-            <div className="admin-table-wrap">
+            <div className="admin-table-wrap" ref={tablaRef}>
             <table className="admin-table admin-table--reportes">
               <thead>
                 <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>

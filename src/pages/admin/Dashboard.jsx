@@ -246,6 +246,8 @@ export default function Dashboard() {
   const [cargandoReporte, setCargandoReporte] = useState(true);
   const [errorReporte, setErrorReporte] = useState(null);
 
+  const [cargandoTop, setCargandoTop] = useState(true);
+
   useEffect(() => {
     let vigente = true;
     productoApi.masVendidos('todo', 5)
@@ -256,7 +258,8 @@ export default function Dashboard() {
       .catch(err => {
         if (!vigente) return;
         setErrorTopProductos(err.message);
-      });
+      })
+      .finally(() => { if (vigente) setCargandoTop(false); });
     return () => { vigente = false; };
   }, []);
 
@@ -300,7 +303,7 @@ export default function Dashboard() {
     etiqueta: ETIQUETAS_ESTADO[p.estado] || p.estado,
   }));
 
-  
+
   const eventos = [
     ...(pedidos.recientes || []).slice(0, 2).map(p => ({
       Icono: CreditCard,
@@ -329,6 +332,8 @@ export default function Dashboard() {
     weekday: 'long', day: 'numeric', month: 'long',
   }));
 
+  const valor = (v) => (cargandoReporte ? '—' : v);
+
   return (
     <div className="db-root">
       <header className="db-head">
@@ -342,56 +347,55 @@ export default function Dashboard() {
 
       {/* Resumen: ingresos + pendientes */}
       <div className="db-top">
-        {cargandoReporte ? (
-          <p className="db-cargando" style={{ gridColumn: '1 / -1' }}>Cargando…</p>
-        ) : (
-          <>
-            <section className="db-hero">
-              <div>
-                <div className="db-hero__label">Ingresos del mes</div>
-                <div className="db-hero__valor">{totalMes}</div>
-              </div>
-              <div className="db-hero__hoy">
-                <span>Ventas hoy</span>
-                <strong>{totalHoy}</strong>
-              </div>
-            </section>
+        <section className="db-hero">
+          <div>
+            <div className="db-hero__label">Ingresos del mes</div>
+            <div className="db-hero__valor">{valor(totalMes)}</div>
+          </div>
+          <div className="db-hero__hoy">
+            <span>Ventas hoy</span>
+            <strong>{valor(totalHoy)}</strong>
+          </div>
+        </section>
 
-            <Link to={RUTAS.pedidos} className="db-act">
-              <div className="db-act__top">
-                <span className="db-ic"><Package size={20} aria-hidden="true" /></span>
-                <ChevronRight size={18} className="db-act__chev" aria-hidden="true" />
-              </div>
-              <div className="db-act__num">{nPendientes}</div>
-              <div className="db-act__lab">Pedidos pendientes</div>
-            </Link>
+        <Link to={RUTAS.pedidos} className="db-act">
+          <div className="db-act__top">
+            <span className="db-ic"><Package size={20} aria-hidden="true" /></span>
+            <ChevronRight size={18} className="db-act__chev" aria-hidden="true" />
+          </div>
+          <div className="db-act__num">{valor(nPendientes)}</div>
+          <div className="db-act__lab">Pedidos pendientes</div>
+        </Link>
 
-            <Link to={RUTAS.cotizaciones} className="db-act">
-              <div className="db-act__top">
-                <span className="db-ic azul"><FileText size={20} aria-hidden="true" /></span>
-                <ChevronRight size={18} className="db-act__chev" aria-hidden="true" />
-              </div>
-              <div className="db-act__num">{nSinRevisar}</div>
-              <div className="db-act__lab">Cotizaciones sin revisar</div>
-            </Link>
-          </>
-        )}
+        <Link to={RUTAS.cotizaciones} className="db-act">
+          <div className="db-act__top">
+            <span className="db-ic azul"><FileText size={20} aria-hidden="true" /></span>
+            <ChevronRight size={18} className="db-act__chev" aria-hidden="true" />
+          </div>
+          <div className="db-act__num">{valor(nSinRevisar)}</div>
+          <div className="db-act__lab">Cotizaciones sin revisar</div>
+        </Link>
       </div>
 
       {/* Ventas + productos */}
       <div className="db-row">
         <Panel title="Ventas por semana" sub={ventasSemana.length ? `Últimas ${ventasSemana.length} semanas` : undefined}>
           {cargandoReporte ? (
-            <p className="db-cargando">Cargando…</p>
+            <div className="db-skel db-skel--chart" aria-hidden="true" />
           ) : errorReporte ? (
             <p className="db-error">No se pudo cargar el resumen de ventas.</p>
           ) : (
             <VentasChart data={ventasSemana} />
           )}
         </Panel>
-
         <Panel title="Productos más vendidos" sub="Ingresos en CLP">
-          {errorTopProductos ? (
+          {cargandoTop ? (
+            <>
+              <div className="db-skel db-skel--fila" />
+              <div className="db-skel db-skel--fila" />
+              <div className="db-skel db-skel--fila" />
+            </>
+          ) : errorTopProductos ? (
             <p className="db-error">No se pudo cargar el ranking: {errorTopProductos}</p>
           ) : topProductos.length === 0 ? (
             <p className="db-vacio">Todavía no hay ventas registradas.</p>
@@ -421,7 +425,11 @@ export default function Dashboard() {
       <div className="db-row">
         <Panel title="Pedidos recientes" to={RUTAS.pedidos}>
           {cargandoReporte ? (
-            <p className="db-cargando">Cargando…</p>
+            <>
+              <div className="db-skel db-skel--fila" />
+              <div className="db-skel db-skel--fila" />
+              <div className="db-skel db-skel--fila" />
+            </>
           ) : pedidosRecientes.length === 0 ? (
             <p className="db-vacio">Todavía no hay pedidos registrados.</p>
           ) : (
@@ -443,7 +451,12 @@ export default function Dashboard() {
         </Panel>
 
         <Panel title="Actividad reciente">
-          {grupos.length === 0 ? (
+          {cargandoReporte ? (
+            <>
+              <div className="db-skel db-skel--fila" />
+              <div className="db-skel db-skel--fila" />
+            </>
+          ) : grupos.length === 0 ? (
             <p className="db-vacio">Sin actividad reciente.</p>
           ) : (
             grupos.map(g => (

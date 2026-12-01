@@ -32,6 +32,10 @@
   min-width: 0;
 }
 
+.admin-table--inventario tbody tr {
+  height: 60px;
+}
+
 .admin-header-actions {
   display: flex;
   align-items: center;
@@ -252,3 +256,4 @@
     padding: 6px 3px;
   }
 }
+

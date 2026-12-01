@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Pencil, Trash2, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useProductos } from '../../context/ProductContext.jsx';
 import { productoApi } from '../../services/products.js';
@@ -69,31 +69,42 @@ export default function Inventario() {
   const [pagina, setPagina] = useState(1);
   const [filasPorPagina, setFilasPorPagina] = useState(6);
   const [productoEliminar, setProductoEliminar] = useState(null);
+  const tablaRef = useRef(null);
 
   useEffect(() => {
     recargar()
   }, [])
 
+  const productosStockBajo = useMemo(() => productos.filter(p => p.stock_bajo), [productos]);
+
   useEffect(() => {
     const calcularFilas = () => {
-      const disponible = window.innerHeight - 320;
-      const base = Math.floor(disponible / 45);
-      const maximo = window.innerWidth < 768 ? 6 : 10;
+      const wrap = tablaRef.current;
+      if (!wrap) return;
+
+      const filaEjemplo = wrap.querySelector('tbody tr');
+      const alturaFila = filaEjemplo ? filaEjemplo.getBoundingClientRect().height : 60;
+      const alturaHeader = wrap.querySelector('thead')?.getBoundingClientRect().height || 40;
+      
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const alturaPaginacion = 120;
+      const disponible = window.innerHeight - top -  alturaHeader - alturaPaginacion;
+
+      const base = Math.floor(disponible / alturaFila);
+      const maximo = window.innerWidth < 768 ? 6 : 30;
       setFilasPorPagina(Math.max(3, Math.min(base, maximo)));
     };
     calcularFilas();
     window.addEventListener('resize', calcularFilas);
     return () => window.removeEventListener('resize', calcularFilas);
-  }, []);
+  }, [cargando, productos.length, productosStockBajo.length]);
 
   const productosFiltrados = useMemo(() => {
     if (!filtroCat) return productos;
     return productos.filter(p => p.categoria_id === filtroCat);
   }, [productos, filtroCat]);
 
-  const productosStockBajo = useMemo(() => productos.filter(p => p.stock_bajo),
-    [productos]
-  );
+
 
   useEffect(() => {
     setPagina(1);
@@ -178,7 +189,7 @@ export default function Inventario() {
               {mensaje.texto}
             </p>
           )}
-          <div className="admin-table-wrap">
+          <div className="admin-table-wrap" ref={tablaRef}>
             <table className="admin-table admin-table--inventario">
               <thead>
                 <tr style={{ color: 'var(--text-on-bg)', textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}>
@@ -221,7 +232,7 @@ export default function Inventario() {
                             title={agotado ? 'Sin stock' : bajo ? 'Stock bajo' : undefined}
                             style={{
                               display: 'inline-block', minWidth: 20, padding: '3px 10px', borderRadius: 999,
-                              fontSize: 12, fontWeight: 600, background: agotado ? 'rgba(239, 68, 68 .16)' : bajo ? 'rgba(250,204,21,.18)' : 'transparent',
+                              fontSize: 12, fontWeight: 600, background: agotado ? 'rgba(239, 68, 68, .16)' : bajo ? 'rgba(250,204,21,.18)' : 'transparent',
                               color: agotado ? 'var(--red, #ef4444)' : bajo ? '#b45309' : 'var(--text-on-bg)',
                             }}
                           >
