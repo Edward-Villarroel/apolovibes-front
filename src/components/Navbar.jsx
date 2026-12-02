@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext.jsx'
 import { mediaPath, urlMedia } from '../utils/media.js'
 import {
   ShoppingCart, Menu, X, User, LayoutDashboard, LogOut, Moon, Sun, CircleCheck, ClipboardList,
-  Minus, Plus, Trash2, ShieldCheck, Calculator, ChevronRight, LogIn, ReceiptText, Store
+  Minus, Plus, Trash2, ShieldCheck, Calculator, ChevronRight, ReceiptText, Store
 } from 'lucide-react'
 import { useProductos } from '../context/ProductContext.jsx'
 import LoginModal from './LoginModal.jsx'
@@ -25,6 +25,41 @@ const tituloCategoria = (nombre) => {
     .toLowerCase()
     .trim()
   return TITULOS_CATEGORIA[clave] || nombre
+}
+
+/* ───────── Checkout: una sola definición para todo el archivo ───────── */
+const estaEnCheckout = () => Boolean(
+  window.__checkoutBlocking && (
+    (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
+    window.location.pathname.includes('/checkout')
+  )
+)
+
+const pedirConfirmacionCheckout = (to) => {
+  window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to } }))
+}
+
+/* Botón del menú desplegable de escritorio.
+   data-checkout-ok hace que el interceptor global lo deje pasar:
+   cada botón maneja el checkout por su cuenta (irA / modales). */
+function ItemMenu({ icon: Icono, onClick, children }) {
+  return (
+    <button
+      data-checkout-ok
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+        padding: '12px 16px', border: 'none', background: 'none',
+        color: 'var(--text)', fontSize: 13, cursor: 'pointer',
+        textAlign: 'left', transition: 'background .15s',
+      }}
+      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
+      onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+    >
+      <Icono size={16} color="var(--text)" />
+      {children}
+    </button>
+  )
 }
 
 export default function Navbar() {
@@ -89,7 +124,6 @@ export default function Navbar() {
     if (isLoggedIn && solicitarLogin && !cargandoCarrito) cerrarLogin()
   }, [isLoggedIn, solicitarLogin, cargandoCarrito, cerrarLogin])
 
-
   useEffect(() => {
     const acaboDeIniciarSesion = !prevIsLoggedIn.current && isLoggedIn
     prevIsLoggedIn.current = isLoggedIn
@@ -98,45 +132,49 @@ export default function Navbar() {
     }
   }, [isLoggedIn, mobileOpen])
 
+  /* Interceptor global: dentro del checkout bloquea los links y los botones
+     del header que navegan, y pide confirmación antes de salir. */
   useEffect(() => {
     function interceptarNavegacion(e) {
       const target = e.target
       if (!(target instanceof Element)) return
+      if (!estaEnCheckout()) return
 
-      const estaEnCheckout = window.__checkoutBlocking && (
-        (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-        window.location.pathname.endsWith('/checkout') ||
-        window.location.pathname.includes('/checkout')
-      )
-      if (!estaEnCheckout) return
-
-      // Bloquear links
+      // Links internos
       const enlace = target.closest('a')
       if (enlace) {
         const href = enlace.getAttribute('href')
-        if (href && !href.startsWith('http') && !href.startsWith('mailto:') && !href.startsWith('tel:') && enlace.target !== '_blank' && !href.startsWith('#') && !href.startsWith('javascript:')) {
+        if (
+          href &&
+          !href.startsWith('http') &&
+          !href.startsWith('mailto:') &&
+          !href.startsWith('tel:') &&
+          !href.startsWith('#') &&
+          !href.startsWith('javascript:') &&
+          enlace.target !== '_blank'
+        ) {
           e.preventDefault()
           e.stopPropagation()
           e.stopImmediatePropagation()
-          window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: href } }))
+          pedirConfirmacionCheckout(href)
           return
         }
       }
 
-      // Bloquear botones dentro del navbar que navegan
-      const nav = target.closest('header')
-      if (nav) {
+      // Botones del header que navegan
+      if (target.closest('header')) {
         const boton = target.closest('button')
         if (boton) {
           if (boton.getAttribute('aria-label') === 'Carrito') return
+          if (boton.getAttribute('aria-label') === 'Mi cuenta') return
           if (boton.classList.contains('theme-toggle')) return
           if (boton.classList.contains('hamburger')) return
-          if (boton.getAttribute('aria-label') === 'Mi cuenta') return
           if (boton.closest('.cart-icon')) return
+          if (boton.dataset.checkoutOk !== undefined) return
           e.preventDefault()
           e.stopPropagation()
           e.stopImmediatePropagation()
-          window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/' } }))
+          pedirConfirmacionCheckout('/')
         }
       }
     }
@@ -145,19 +183,18 @@ export default function Navbar() {
     return () => document.removeEventListener('click', interceptarNavegacion, true)
   }, [])
 
-  function handleMobileNav(path) {
-    const estaEnCheckout = window.__checkoutBlocking && (
-      (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-      window.location.pathname.endsWith('/checkout') ||
-      window.location.pathname.includes('/checkout')
-    )
-    if (estaEnCheckout) {
-      window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: path } }))
+  /* Navega, o pide confirmación si el checkout está activo.
+     `cerrar` (opcional) cierra el menú que esté abierto. */
+  function irA(path, cerrar) {
+    cerrar?.()
+    if (estaEnCheckout()) {
+      pedirConfirmacionCheckout(path)
       return
     }
-    setMobileOpen(false)
     navigate(path)
   }
+
+  const handleMobileNav = (path) => irA(path, () => setMobileOpen(false))
 
   function handlePedirLogout(cerrarMenu) {
     cerrarMenu()
@@ -206,61 +243,17 @@ export default function Navbar() {
             <Menu size={24} />
           </button>
 
-          <div
-            onClick={(e) => {
-              const estaEnCheckout = window.__checkoutBlocking && (
-                (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                window.location.pathname.endsWith('/checkout') ||
-                window.location.pathname.includes('/checkout')
-              )
-              if (estaEnCheckout) {
-                e.preventDefault()
-                window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/' } }))
-                return
-              }
-            }}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 18, color: '#FBF7EE' }}
-          >
-            <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 18, color: '#FBF7EE' }}>
-              <img src={mediaPath('nombrelogo2.webp')} alt="Logo" loading="lazy" decoding="async" width="512" height="171" style={{ height: 50, width: 'auto' }} />
-            </Link>
-          </div>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 18, color: '#FBF7EE' }}>
+            <img src={mediaPath('nombrelogo2.webp')} alt="Logo" loading="lazy" decoding="async" width="512" height="171" style={{ height: 50, width: 'auto' }} />
+          </Link>
         </div>
-        {/* Desktop nav */}
+
+        {/* Desktop nav (el interceptor ya protege estos links en el checkout) */}
         <nav className="nav-links hide-mobile">
-          <Link
-            to="/categorias"
-            onClick={(e) => {
-              const estaEnCheckout = window.__checkoutBlocking && (
-                (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                window.location.pathname.endsWith('/checkout') ||
-                window.location.pathname.includes('/checkout')
-              )
-              if (estaEnCheckout) {
-                e.preventDefault()
-                window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/categorias' } }))
-              }
-            }}
-          >Catálogo</Link>
-          {esCliente && (
-            <>
-              <Link
-                to="/cotizar"
-                onClick={(e) => {
-                  const estaEnCheckout = window.__checkoutBlocking && (
-                    (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                    window.location.pathname.endsWith('/checkout') ||
-                    window.location.pathname.includes('/checkout')
-                  )
-                  if (estaEnCheckout) {
-                    e.preventDefault()
-                    window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/cotizar' } }))
-                  }
-                }}
-              >Cotiza tu producto</Link>
-            </>
-          )}
+          <Link to="/categorias">Catálogo</Link>
+          {esCliente && <Link to="/cotizar">Cotiza tu producto</Link>}
         </nav>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, justifyContent: 'flex-end' }}>
           <button
             className="theme-toggle"
@@ -328,133 +321,33 @@ export default function Navbar() {
                     </span>
                   </div>
                 </div>
+
                 {esEmpleado && (
-                  <button
-                    onClick={() => {
-                      const estaEnCheckout = window.__checkoutBlocking && (
-                        (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                        window.location.pathname.endsWith('/checkout') ||
-                        window.location.pathname.includes('/checkout')
-                      )
-                      if (estaEnCheckout) {
-                        window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: RUTA_VENTA_LOCAL } }))
-                        return
-                      }
-                      setUserMenuOpen(false); navigate(RUTA_VENTA_LOCAL)
-                    }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                      padding: '12px 16px', border: 'none', background: 'none',
-                      color: 'var(--text)', fontSize: 13, cursor: 'pointer',
-                      textAlign: 'left', transition: 'background .15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                  >
-                    <Store size={16} color="var(--text)" />
+                  <ItemMenu icon={Store} onClick={() => irA(RUTA_VENTA_LOCAL, () => setUserMenuOpen(false))}>
                     Registrar venta
-                  </button>
+                  </ItemMenu>
                 )}
                 {isAdmin && (
-                  <button
-                    onClick={() => {
-                      const estaEnCheckout = window.__checkoutBlocking && (
-                        (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                        window.location.pathname.endsWith('/checkout') ||
-                        window.location.pathname.includes('/checkout')
-                      )
-                      if (estaEnCheckout) {
-                        window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/admin' } }))
-                        return
-                      }
-                      setUserMenuOpen(false); navigate('/admin')
-                    }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                      padding: '12px 16px', border: 'none', background: 'none',
-                      color: 'var(--text)', fontSize: 13, cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'background .15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                  >
-                    <LayoutDashboard size={16} color="var(--text)" />
+                  <ItemMenu icon={LayoutDashboard} onClick={() => irA('/admin', () => setUserMenuOpen(false))}>
                     Panel Administrador
-                  </button>
+                  </ItemMenu>
                 )}
                 {esCliente && (
-                  <button
-                    onClick={() => {
-                      const estaEnCheckout = window.__checkoutBlocking && (
-                        (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                        window.location.pathname.endsWith('/checkout') ||
-                        window.location.pathname.includes('/checkout')
-                      )
-                      if (estaEnCheckout) {
-                        window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/mis-pedidos' } }))
-                        return
-                      }
-                      setUserMenuOpen(false); navigate('/mis-pedidos')
-                    }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                      padding: '12px 16px', border: 'none', background: 'none',
-                      color: 'var(--text)', fontSize: 13, cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'background .15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                  >
-                    <ClipboardList size={16} color="var(--text)" />
+                  <ItemMenu icon={ClipboardList} onClick={() => irA('/mis-pedidos', () => setUserMenuOpen(false))}>
                     Mis pedidos
-                  </button>
+                  </ItemMenu>
                 )}
                 {esCliente && (
-                  <button
-                    onClick={() => {
-                      const estaEnCheckout = window.__checkoutBlocking && (
-                        (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                        window.location.pathname.endsWith('/checkout') ||
-                        window.location.pathname.includes('/checkout')
-                      )
-                      if (estaEnCheckout) {
-                        window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/mis-cotizaciones' } }))
-                        return
-                      }
-                      setUserMenuOpen(false); navigate('/mis-cotizaciones')
-                    }}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                      padding: '12px 16px', border: 'none', background: 'none',
-                      color: 'var(--text)', fontSize: 13, cursor: 'pointer',
-                      textAlign: 'left',
-                      transition: 'background .15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                  >
-                    <ReceiptText size={16} color="var(--text)" />
+                  <ItemMenu icon={ReceiptText} onClick={() => irA('/mis-cotizaciones', () => setUserMenuOpen(false))}>
                     Mis cotizaciones
-                  </button>
+                  </ItemMenu>
                 )}
-                <button
-                  onClick={() => { setUserMenuOpen(false); setSeguridadOpen(true) }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 10, width: '100%',
-                    padding: '12px 16px', border: 'none', background: 'none',
-                    color: 'var(--text)', fontSize: 13, cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'background .15s',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-soft)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                >
-                  <ShieldCheck size={16} color="var(--text)" />
+                <ItemMenu icon={ShieldCheck} onClick={() => { setUserMenuOpen(false); setSeguridadOpen(true) }}>
                   Seguridad
-                </button>
+                </ItemMenu>
+
                 <button
+                  data-checkout-ok
                   onClick={() => handlePedirLogout(() => setUserMenuOpen(false))}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 10,
@@ -515,12 +408,20 @@ export default function Navbar() {
                   zIndex: 200,
                   animation: 'toast-entrada 0.3s ease',
                 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid var(--bg)' }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                      <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--text-on-bg)' }}> Tu carrito</h1>
-                      <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>
-                        ({cantidadTotal} {cantidadTotal === 1 ? 'producto' : 'productos'})
-                      </span>
+                  {/* Encabezado: título + aviso dentro del mismo bloque (sin margen negativo) */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '1px solid var(--bg)' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--text-on-bg)' }}> Tu carrito</h1>
+                        <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>
+                          ({cantidadTotal} {cantidadTotal === 1 ? 'producto' : 'productos'})
+                        </span>
+                      </div>
+                      {!requiereLogin && items.length > 0 && (
+                        <p style={{ fontSize: 11, color: 'var(--text-dim)', margin: '2px 0 0' }}>
+                          (Los Productos en tu carrito no están reservados).
+                        </p>
+                      )}
                     </div>
                     <button
                       onClick={() => setCartOpen(false)}
@@ -531,15 +432,10 @@ export default function Navbar() {
                     </button>
                   </div>
 
-                  {!requiereLogin && items.length > 0 && (
-                    <p style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 5, marginTop: -15, marginLeft: 15 }}>
-                      (Los Productos en tu carrito no están reservados).
-                    </p>
-                  )}
-
                   <div className="separador-suave" style={{ display: 'flex', flexDirection: 'column', fontSize: 16, color: 'var(--text)' }}></div>
 
-                  <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+                  {/* 294px = el primer ítem (sin padding superior) + 2 ítems: muestra 3 completos */}
+                  <div style={{ maxHeight: 294, overflowY: 'auto', scrollSnapType: 'y mandatory' }}>
                     {requiereLogin ? (
                       <div style={{ padding: '32px 16px', textAlign: 'center' }}>
                         <img
@@ -578,19 +474,7 @@ export default function Navbar() {
                         </p>
                         <button
                           className="btn btn-primary"
-                          onClick={() => {
-                            const estaEnCheckout = window.__checkoutBlocking && (
-                              (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                              window.location.pathname.endsWith('/checkout') ||
-                              window.location.pathname.includes('/checkout')
-                            )
-                            if (estaEnCheckout) {
-                              window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/categorias' } }))
-                              setCartOpen(false)
-                              return
-                            }
-                            setCartOpen(false); navigate('/categorias')
-                          }}
+                          onClick={() => irA('/categorias', () => setCartOpen(false))}
                           style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--text)', background: 'var(--surface)' }}
                         >
                           Ver catálogo
@@ -604,23 +488,14 @@ export default function Navbar() {
                             display: 'flex',
                             gap: 12,
                             padding: '12px 16px',
+                            paddingTop: index === 0 ? 0 : 12,
+                            scrollSnapAlign: 'start',
                             borderBottom: index < items.length - 1 ? '1px solid var(--surface-3)' : 'none',
                           }}
                         >
                           <Link
                             to={`/producto/${item.id}`}
-                            onClick={(e) => {
-                              const estaEnCheckout = window.__checkoutBlocking && (
-                                (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                                window.location.pathname.endsWith('/checkout') ||
-                                window.location.pathname.includes('/checkout')
-                              )
-                              if (estaEnCheckout) {
-                                e.preventDefault()
-                                window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: `/producto/${item.id}` } }))
-                              }
-                              setCartOpen(false)
-                            }}
+                            onClick={() => setCartOpen(false)}
                             style={{
                               width: 56,
                               height: 56,
@@ -703,7 +578,9 @@ export default function Navbar() {
                       ))
                     )}
                   </div>
+
                   <div className="separador-suave" style={{ display: 'flex', flexDirection: 'column', fontSize: 16, color: 'var(--text-on-bg)' }}></div>
+
                   {!requiereLogin && items.length > 0 && (
                     <div style={{ padding: '14px 16px', borderTop: '1px solid var(--bg)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 600, color: 'var(--text-on-bg)', marginBottom: 12 }}>
@@ -712,19 +589,7 @@ export default function Navbar() {
                       </div>
                       <button
                         className="btn btn-primary"
-                        onClick={() => {
-                          const estaEnCheckout = window.__checkoutBlocking && (
-                            (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                            window.location.pathname.endsWith('/checkout') ||
-                            window.location.pathname.includes('/checkout')
-                          )
-                          if (estaEnCheckout) {
-                            window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/carrito' } }))
-                            setCartOpen(false)
-                            return
-                          }
-                          setCartOpen(false); navigate('/carrito')
-                        }}
+                        onClick={() => irA('/carrito', () => setCartOpen(false))}
                         style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, color: 'var(--text)', background: 'var(--surface)' }}
                       >
                         Continuar con la compra
@@ -738,7 +603,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile menu overlay */}
+      {/* Mobile menu overlay (portal fuera del header: el interceptor no lo afecta) */}
       {createPortal(
         <div
           className={`nav-mobile-overlay ${mobileOpen ? 'open' : ''}`}
@@ -748,40 +613,20 @@ export default function Navbar() {
             {/* Bloque superior: usuario o login + X a la derecha */}
             <div className="nm-header">
               <div className="nm-header-top">
-                {isLoggedIn ? (
-                  <div className="nm-user">
-                    <User size={22} />
-                    <span>{user?.nombre || user?.email}</span>
-                  </div>
-                ) : (
-                  <div className="nm-user">
-                    <User size={22} />
-                    <span>¡Te damos la bienvenida!</span>
-                  </div>
-                )}
+                <div className="nm-user">
+                  <User size={22} />
+                  <span>{isLoggedIn ? (user?.nombre || user?.email) : '¡Te damos la bienvenida!'}</span>
+                </div>
                 <button className="nm-close" onClick={() => setMobileOpen(false)} aria-label="Cerrar menú">
                   <X size={24} />
                 </button>
               </div>
               {!isLoggedIn && (
-                <button className="nm-login" onClick={() => {
-                  const estaEnCheckout = window.__checkoutBlocking && (
-                    (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                    window.location.pathname.endsWith('/checkout') ||
-                    window.location.pathname.includes('/checkout')
-                  )
-                  if (estaEnCheckout) {
-                    window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/' } }))
-                    setMobileOpen(false)
-                    return
-                  }
-                  setMobileOpen(false); abrirLogin()
-                }}>
+                <button className="nm-login" onClick={() => { setMobileOpen(false); abrirLogin() }}>
                   Inicia sesión
                 </button>
               )}
             </div>
-
 
             {/* Menú de usuario: pedidos, cotizaciones o panel admin */}
             {isLoggedIn && (
@@ -794,90 +639,21 @@ export default function Navbar() {
                 </div>
               ) : isAdmin ? (
                 <div className="nm-section">
-                  <button
-                    className="nm-item"
-                    onClick={() => {
-                      const estaEnCheckout = window.__checkoutBlocking && (
-                        (window.__checkoutLocation &&
-                          window.__checkoutLocation.endsWith('/checkout')) ||
-                        window.location.pathname.endsWith('/checkout') ||
-                        window.location.pathname.includes('/checkout')
-                      );
-
-                      if (estaEnCheckout) {
-                        window.dispatchEvent(
-                          new CustomEvent('checkout:request-confirm', {
-                            detail: { to: '/admin' }
-                          })
-                        );
-                        setMobileOpen(false);
-                        return;
-                      }
-
-                      handleMobileNav('/admin');
-                    }}
-                  >
+                  <button className="nm-item" onClick={() => handleMobileNav('/admin')}>
                     <LayoutDashboard size={18} />
                     Panel admin
                   </button>
                 </div>
               ) : (
                 <>
-                  {/* Mis pedidos */}
                   <div className="nm-section">
-                    <button
-                      className="nm-item"
-                      onClick={() => {
-                        const estaEnCheckout = window.__checkoutBlocking && (
-                          (window.__checkoutLocation &&
-                            window.__checkoutLocation.endsWith('/checkout')) ||
-                          window.location.pathname.endsWith('/checkout') ||
-                          window.location.pathname.includes('/checkout')
-                        );
-
-                        if (estaEnCheckout) {
-                          window.dispatchEvent(
-                            new CustomEvent('checkout:request-confirm', {
-                              detail: { to: '/mis-pedidos' }
-                            })
-                          );
-                          setMobileOpen(false);
-                          return;
-                        }
-
-                        handleMobileNav('/mis-pedidos');
-                      }}
-                    >
+                    <button className="nm-item" onClick={() => handleMobileNav('/mis-pedidos')}>
                       <ClipboardList size={18} />
                       Mis pedidos
                     </button>
                   </div>
-
-                  {/* Mis cotizaciones */}
                   <div className="nm-section">
-                    <button
-                      className="nm-item"
-                      onClick={() => {
-                        const estaEnCheckout = window.__checkoutBlocking && (
-                          (window.__checkoutLocation &&
-                            window.__checkoutLocation.endsWith('/checkout')) ||
-                          window.location.pathname.endsWith('/checkout') ||
-                          window.location.pathname.includes('/checkout')
-                        );
-
-                        if (estaEnCheckout) {
-                          window.dispatchEvent(
-                            new CustomEvent('checkout:request-confirm', {
-                              detail: { to: '/mis-cotizaciones' }
-                            })
-                          );
-                          setMobileOpen(false);
-                          return;
-                        }
-
-                        handleMobileNav('/mis-cotizaciones');
-                      }}
-                    >
+                    <button className="nm-item" onClick={() => handleMobileNav('/mis-cotizaciones')}>
                       <ReceiptText size={18} />
                       Mis cotizaciones
                     </button>
@@ -885,63 +661,26 @@ export default function Navbar() {
                 </>
               )
             )}
+
             {esCliente && (
               <div className="nm-section">
-                <button className="nm-item" onClick={() => {
-                  const estaEnCheckout = window.__checkoutBlocking && (
-                    (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                    window.location.pathname.endsWith('/checkout') ||
-                    window.location.pathname.includes('/checkout')
-                  )
-                  if (estaEnCheckout) {
-                    window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/cotizar' } }))
-                    setMobileOpen(false)
-                    return
-                  }
-                  handleMobileNav('/cotizar')
-                }}>
+                <button className="nm-item" onClick={() => handleMobileNav('/cotizar')}>
                   <Calculator size={18} /> Cotiza tu producto
                 </button>
               </div>
             )}
 
-
             {/* Categorías */}
             <div className="nm-section">
               <div className="nm-title">Categorías</div>
-              <button className="nm-item" onClick={() => {
-                const estaEnCheckout = window.__checkoutBlocking && (
-                  (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                  window.location.pathname.endsWith('/checkout') ||
-                  window.location.pathname.includes('/checkout')
-                )
-                if (estaEnCheckout) {
-                  window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/categorias' } }))
-                  setMobileOpen(false)
-                  return
-                }
-                handleMobileNav('/categorias')
-              }}>
+              <button className="nm-item" onClick={() => handleMobileNav('/categorias')}>
                 Ver todo el catálogo <ChevronRight size={18} className="nm-chevron" />
               </button>
               {categorias.map(c => (
                 <button
                   key={c.id}
                   className="nm-item"
-                  onClick={() => {
-                    const path = `/categorias?cat=${c.id}`
-                    const estaEnCheckout = window.__checkoutBlocking && (
-                      (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                      window.location.pathname.endsWith('/checkout') ||
-                      window.location.pathname.includes('/checkout')
-                    )
-                    if (estaEnCheckout) {
-                      window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: path } }))
-                      setMobileOpen(false)
-                      return
-                    }
-                    handleMobileNav(path)
-                  }}
+                  onClick={() => handleMobileNav(`/categorias?cat=${c.id}`)}
                 >
                   {tituloCategoria(c.nombre)} <ChevronRight size={18} className="nm-chevron" />
                 </button>
@@ -951,38 +690,14 @@ export default function Navbar() {
             {/* Resto */}
             {isLoggedIn && (
               <div className="nm-section">
-                <button className="nm-item" onClick={() => {
-                  const estaEnCheckout = window.__checkoutBlocking && (
-                    (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                    window.location.pathname.endsWith('/checkout') ||
-                    window.location.pathname.includes('/checkout')
-                  )
-                  if (estaEnCheckout) {
-                    window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/mis-pedidos' } }))
-                    setMobileOpen(false)
-                    return
-                  }
-                  setMobileOpen(false); setSeguridadOpen(true)
-                }}>
+                <button className="nm-item" onClick={() => { setMobileOpen(false); setSeguridadOpen(true) }}>
                   <ShieldCheck size={18} /> Seguridad
                 </button>
               </div>
             )}
 
             <div className="nm-section">
-              <button className="nm-item" onClick={() => {
-                const estaEnCheckout = window.__checkoutBlocking && (
-                  (window.__checkoutLocation && window.__checkoutLocation.endsWith('/checkout')) ||
-                  window.location.pathname.endsWith('/checkout') ||
-                  window.location.pathname.includes('/checkout')
-                )
-                if (estaEnCheckout) {
-                  window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to: '/' } }))
-                  setMobileOpen(false)
-                  return
-                }
-                toggleTheme()
-              }}>
+              <button className="nm-item" onClick={toggleTheme}>
                 {theme === 'dark' ? <><Sun size={18} /> Modo claro</> : <><Moon size={18} /> Modo oscuro</>}
               </button>
             </div>
@@ -1002,32 +717,20 @@ export default function Navbar() {
           </div>
         </div>,
         document.body
-      )
-      }
+      )}
 
-      {
-        solicitarLogin && (
-          <LoginModal onClose={cerrarLogin} />
-        )
-      }
+      {solicitarLogin && <LoginModal onClose={cerrarLogin} />}
 
-      {
-        seguridadOpen && (
-          <SeguridadModal onClose={() => setSeguridadOpen(false)} />
-        )
-      }
+      {seguridadOpen && <SeguridadModal onClose={() => setSeguridadOpen(false)} />}
 
-
-      {
-        confirmarLogout && createPortal(
-          <ConfirmModal
-            onConfirm={handleLogout}
-            onCancel={() => setConfirmarLogout(false)}
-            mensaje="Vas a cerrar tu sesión en Apolo Vibes. ¿Seguro?"
-          />,
-          document.body
-        )
-      }
-    </header >
+      {confirmarLogout && createPortal(
+        <ConfirmModal
+          onConfirm={handleLogout}
+          onCancel={() => setConfirmarLogout(false)}
+          mensaje="Vas a cerrar tu sesión en Apolo Vibes. ¿Seguro?"
+        />,
+        document.body
+      )}
+    </header>
   )
 }

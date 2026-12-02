@@ -946,7 +946,7 @@ export default function MisPedidos() {
                             style={{
                               display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px',
                               borderRadius: 8, border: '1px solid var(--surface-3)', background: 'transparent',
-                              color: 'var(--surface-2)', fontSize: 12,
+                              color: 'var(--text-on-bg)', fontSize: 12,
                               cursor: bloqueadoSinc ? 'not-allowed' : sincronizandoId === p.id ? 'wait' : 'pointer',
                               opacity: bloqueadoSinc ? 0.35 : sincronizandoId === p.id ? 0.5 : 1,
                             }}

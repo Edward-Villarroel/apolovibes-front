@@ -210,6 +210,12 @@ select:-webkit-autofill:focus {
   opacity: 0.55;
 }
 
+/* ResenaModal: placeholder legible sobre la superficie del modal en ambos temas */
+textarea.rm-ta::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
 /* Autofill en tema claro: evita el fondo celeste del navegador */
 [data-theme="light"] input:-webkit-autofill,
 [data-theme="light"] input:-webkit-autofill:hover,

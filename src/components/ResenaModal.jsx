@@ -136,7 +136,7 @@ export default function ResenaModal({ pedido, onClose }) {
     >
       <div
         style={{
-          background: '#062957',
+          background: 'var(--surface)',
           borderRadius: 22,
           padding: '30px 28px',
           width: '100%',
@@ -398,6 +398,7 @@ export default function ResenaModal({ pedido, onClose }) {
                   </label>
 
                   <textarea
+                    className="rm-ta"
                     value={comentarios[item.producto_id] ?? ''}
                     onChange={(e) =>
                       setComentarios((prev) => ({
