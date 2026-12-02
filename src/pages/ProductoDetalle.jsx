@@ -9,6 +9,7 @@ import ProductCarousel from '../components/ProductCarousel.jsx'
 import { productoApi, registrarColores } from '../services/products.js'
 import { listarColores, precargarColores } from '../services/catalogo.js'
 import ResenasSeccion from '../components/ResenasSeccion.jsx'
+import NotFound from './NotFound.jsx'
 
 const COLOR_NUEVO = '#2fa018'
 const COLOR_DESCUENTO = '#FA7F19'
@@ -103,7 +104,7 @@ export default function ProductoDetalle() {
   )
 
   if (cargando) return <div className="wrap" style={{ padding: 80 }}>Cargando…</div>
-  if (!producto) return <div className="wrap" style={{ padding: 80 }}>Producto no encontrado.</div>
+  if (!producto) return <NotFound mostrarCatalogo/>
 
   const categoria = categorias.find(c => c.id === producto.categoria_id)
   const specsLimpios = specsFiltrados(producto.specs, producto.material, producto.tamano, producto.color)
