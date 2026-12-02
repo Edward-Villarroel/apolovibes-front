@@ -123,7 +123,7 @@ export default function ResenaModal({ pedido, onClose }) {
       style={{
         position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.49)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 9999, backdropFilter: 'blur(4px)',
+        zIndex: 9999, backdropFilter: 'blur(4px)', padding: 16,
       }}
       onClick={onClose}
     >
@@ -154,7 +154,7 @@ export default function ResenaModal({ pedido, onClose }) {
           <p style={{ color: 'var(--text-dim)', fontSize: 13, textAlign: 'center', marginBottom: 30 }}>Cargando…</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
-            {productos.map((item) => {
+            {productos.map((item, idx) => {
               const bloqueado = yaResenados[item.producto_id] !== undefined;
               const valor = estrellas[item.producto_id] || 0;
               return (
@@ -162,8 +162,9 @@ export default function ResenaModal({ pedido, onClose }) {
                   key={item.producto_id}
                   style={{
                     display: 'flex', flexDirection: 'column', gap: 8,
-                    padding: '10px 12px', borderRadius: 10, border: '1px solid var(--surface-3)',
-                    opacity: bloqueado ? 0.6 : 1, backgroundColor: 'var(--bg)'
+                    padding: '0 0 14px',
+                    borderBottom: idx < productos.length - 1 ? '1px solid var(--line)' : 'none',
+                    opacity: bloqueado ? 0.6 : 1,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

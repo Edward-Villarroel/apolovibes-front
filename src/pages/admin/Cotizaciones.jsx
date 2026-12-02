@@ -646,7 +646,7 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
             {rechazada && (
               <div style={{
                 background: 'rgba(140,18,18,.12)', border: '1px solid rgba(255,90,90,.35)',
-                borderRadius: 12, padding: 14, marginTop: 18,
+                borderRadius: 12, padding: 14, marginTop: 18, marginBottom: 20,
               }}>
                 <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 600, color: '#FF9B9B', textAlign: 'center' }}>
                   ¿Necesitas eliminar esta cotización?

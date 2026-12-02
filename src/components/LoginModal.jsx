@@ -58,6 +58,17 @@ const analizarPassword = (pw) => {
     return { reqs, puntos, nivel, color }
 }
 
+// Símbolos no permitidos en campos de texto (mismo criterio que ResenaModal).
+// No aplica a contraseñas: la política exige al menos un símbolo.
+const CARACTERES_NO_PERMITIDOS = /[^\p{L}\p{N}\s.,;:!?¡¿()'"-]/gu;
+const CARACTERES_NO_PERMITIDOS_EMAIL = /[^\p{L}\p{N}@._%+-]/gu;
+
+const sanitizarTexto = (valor) =>
+    String(valor ?? '').normalize('NFC').replace(CARACTERES_NO_PERMITIDOS, '');
+
+const sanitizarEmail = (valor) =>
+    String(valor ?? '').normalize('NFC').replace(CARACTERES_NO_PERMITIDOS_EMAIL, '');
+
 const ocultarCorreo = (email) => {
     if (!email) return '';
     const [usuario, dominio] = email.trim().split('@');
@@ -604,7 +615,7 @@ export default function LoginModal({ onClose }) {
                                         type="email"
                                         placeholder="tucorreo@correo.cl"
                                         value={olvidar.email}
-                                        onChange={(e) => cambiarOlvidar('email', e.target.value)}
+                                        onChange={(e) => cambiarOlvidar('email', sanitizarEmail(e.target.value))}
                                         style={{ ...inputStyle, paddingLeft: 34, color: 'var(--input-text)' }}
                                     />
                                 </div>
@@ -815,7 +826,7 @@ export default function LoginModal({ onClose }) {
                                 value={codigoMfa}
                                 onChange={(e) => {
                                     const valor = modoMfa === 'respaldo'
-                                        ? e.target.value.toUpperCase()
+                                        ? e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 11)
                                         : e.target.value.replace(/\D/g, '').slice(0, 6)
                                     setCodigoMfa(valor)
                                     setError('')
@@ -877,7 +888,7 @@ export default function LoginModal({ onClose }) {
                                         type="email"
                                         placeholder="tucorreo@correo.cl"
                                         value={email}
-                                        onChange={(e) => { setEmail(e.target.value); setErrores(prev => ({ ...prev, email: '' })) }}
+                                        onChange={(e) => { setEmail(sanitizarEmail(e.target.value)); setErrores(prev => ({ ...prev, email: '' })) }}
                                         style={{ ...inputStyle, paddingLeft: 34, color: 'var(--input-text)' }}
                                     />
                                 </div>
@@ -1006,7 +1017,7 @@ export default function LoginModal({ onClose }) {
                                             type="text"
                                             placeholder="Tu nombre"
                                             value={registro.nombre}
-                                            onChange={(e) => cambiarRegistro('nombre', e.target.value)}
+                                            onChange={(e) => cambiarRegistro('nombre', sanitizarTexto(e.target.value))}
                                             style={{ ...inputStyle, paddingLeft: 34, color: 'var(--input-text)' }}
                                         />
                                     </div>
@@ -1028,7 +1039,7 @@ export default function LoginModal({ onClose }) {
                                             type="text"
                                             placeholder="Tu apellido"
                                             value={registro.apellido}
-                                            onChange={(e) => cambiarRegistro('apellido', e.target.value)}
+                                            onChange={(e) => cambiarRegistro('apellido', sanitizarTexto(e.target.value))}
                                             style={{ ...inputStyle, paddingLeft: 34, color: 'var(--input-text)' }}
                                         />
                                     </div>
@@ -1050,7 +1061,7 @@ export default function LoginModal({ onClose }) {
                                             type="email"
                                             placeholder="tucorreo@correo.cl"
                                             value={registro.email}
-                                            onChange={(e) => cambiarRegistro('email', e.target.value)}
+                                            onChange={(e) => cambiarRegistro('email', sanitizarEmail(e.target.value))}
                                             style={{ ...inputStyle, paddingLeft: 34, color: 'var(--input-text)' }}
                                         />
                                     </div>

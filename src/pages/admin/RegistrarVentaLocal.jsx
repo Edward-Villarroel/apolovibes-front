@@ -486,6 +486,9 @@ export default function RegistrarVentaLocal() {
       {mostrarCierre && (
         <div className="rv-overlay" onClick={() => !cerrandoSesion && setMostrarCierre(false)}>
           <div className="rv-modal" role="dialog" aria-modal="true" aria-labelledby="rv-cierre-t" onClick={(e) => e.stopPropagation()}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 10 }}>
+            <img src={mediaPath('apolo-vibes-logo.webp')} alt="Logo" loading="lazy" decoding="async" width="447" height="512" style={{ width: 60, height: 60 }} />
+          </div>
             <h3 id="rv-cierre-t" className="rv-modal-title">
               Cerrar sesión de venta
             </h3>

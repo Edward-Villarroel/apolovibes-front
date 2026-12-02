@@ -2,12 +2,10 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { ventasApi } from '../../services/ventas.js';
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js';
-import { mediaPath } from '../../utils/media.js';
 import { adminCache } from '../../utils/adminCache.js';
 
 const COLOR_TEXTO = 'var(--text)';
 const COLOR_APAGADO = 'var(--text-dim)';
-const FONDO_TARJETA = 'rgba(255,255,255,.06)';
 const LINEA = 'rgba(255,255,255,.18)';
 
 function capitalizar(texto) {
@@ -58,9 +56,6 @@ const NUM = { fontVariantNumeric: 'tabular-nums' };
 function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
   useBloqueoScroll();
 
-  const tile = { background: FONDO_TARJETA, borderRadius: 12, padding: '12px 16px' };
-  const tileLabel = { fontSize: 12, fontWeight: 500, color: COLOR_APAGADO };
-
   return (
     <div
       style={{
@@ -86,95 +81,53 @@ function DetalleReporteModal({ detalle, cargandoDetalle, onClose }) {
           .rv-modal-scroll { scrollbar-gutter: stable; }
         `}</style>
 
-        {/* Encabezado centrado */}
-        <div style={{
-          position: 'relative', flexShrink: 0, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', textAlign: 'center', gap: 8,
-          padding: '22px 64px 18px', borderBottom: `1px solid ${LINEA}`,
-        }}>
-          <span style={{
-            position: 'absolute', top: 16, right: 18, fontSize: 12, fontWeight: 600,
-            padding: '5px 12px', borderRadius: 999, background: 'rgba(255,255,255,.10)', color: COLOR_TEXTO,
-          }}>
-            {detalle.n_ventas} {detalle.n_ventas === 1 ? 'venta' : 'ventas'}
-          </span>
-          <img
-            src={mediaPath('apolo-vibes-logo.webp')}
-            alt="Apolo Vibes"
-            style={{ display: 'block', height: 64, width: 'auto', objectFit: 'contain' }}
-          />
-          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: COLOR_TEXTO }}>{detalle.lugar}</h3>
-          <p style={{ margin: 0, fontSize: 14, color: COLOR_APAGADO }}>{formatearFecha(detalle.fecha)}</p>
-        </div>
-
-        <div className="rv-modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
-          <div style={{ padding: '20px 24px' }}>
+        <div className="rv-modal-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0, padding: '20px 24px' }}>
+          <div>
             {cargandoDetalle ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="db-skel" style={{ height: 54, borderRadius: 10 }} />
+                  <div key={i} className="db-skel" style={{ height: 40, borderRadius: 8 }} />
                 ))}
               </div>
+            ) : (detalle.ventas || []).length === 0 ? (
+              <p style={{ color: COLOR_TEXTO, fontSize: 13, margin: 0 }}>Este reporte no tiene ventas.</p>
             ) : (
-              <>
-                {/* Resumen */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12, marginBottom: 22 }}>
-                  <div style={tile}>
-                    <div style={tileLabel}>Efectivo</div>
-                    <div style={{ ...NUM, fontSize: 18, fontWeight: 600, marginTop: 4, color: COLOR_TEXTO }}>{fmt(detalle.total_efectivo)}</div>
+              detalle.ventas.map((venta, i) => (
+                <div
+                  key={venta.id || i}
+                  style={{
+                    padding: '12px 0',
+                    borderBottom: i < detalle.ventas.length - 1 ? `1px solid ${LINEA}` : 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span style={{ ...NUM, fontSize: 14, fontWeight: 600, color: COLOR_TEXTO }}>
+                      {formatearHora(venta.creado_en)}
+                    </span>
+                    <span style={{ fontSize: 12, color: COLOR_APAGADO }}>
+                      {capitalizar(venta.medio_pago)}
+                    </span>
+                    <span style={{ ...NUM, marginLeft: 'auto', fontSize: 15, fontWeight: 700, color: COLOR_TEXTO }}>
+                      {fmt(totalVenta(venta))}
+                    </span>
                   </div>
-                  <div style={tile}>
-                    <div style={tileLabel}>TUU</div>
-                    <div style={{ ...NUM, fontSize: 18, fontWeight: 600, marginTop: 4, color: Number(detalle.total_tuu) ? COLOR_TEXTO : COLOR_APAGADO }}>{fmt(detalle.total_tuu)}</div>
-                  </div>
-                  <div style={{ ...tile, background: 'var(--accent)', color: '#0A2250' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>Total general</div>
-                    <div style={{ ...NUM, fontSize: 22, fontWeight: 700, marginTop: 2 }}>{fmt(detalle.total)}</div>
-                  </div>
-                </div>
 
-                {/* Ventas */}
-                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: COLOR_APAGADO, marginBottom: 10 }}>
-                  Ventas
-                </div>
-
-                {(detalle.ventas || []).length === 0 ? (
-                  <p style={{ color: COLOR_TEXTO, fontSize: 13 }}>Este reporte no tiene ventas.</p>
-                ) : (
-                  detalle.ventas.map((venta, i) => (
-                    <div key={venta.id || i} style={{ background: FONDO_TARJETA, borderRadius: 12, padding: '14px 16px', marginBottom: 10 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ ...NUM, fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
-                          {formatearHora(venta.creado_en)}
-                        </span>
-                        <span style={{ fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 999, background: 'rgba(255,255,255,.10)', color: COLOR_TEXTO }}>
-                          {capitalizar(venta.medio_pago)}
-                        </span>
-                        <span style={{ ...NUM, marginLeft: 'auto', fontSize: 16, fontWeight: 700, color: COLOR_TEXTO }}>
-                          {fmt(totalVenta(venta))}
-                        </span>
-                      </div>
-
-                      <div style={{ height: 1, background: LINEA, margin: '12px 0 8px' }} />
-
-                      {(venta.items || []).map((item) => (
-                        <div
-                          key={item.producto_id}
-                          style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', columnGap: 16, padding: '3px 0', fontSize: 13 }}
-                        >
-                          <span style={{ color: COLOR_TEXTO, fontWeight: 500 }}>{item.nombre}</span>
-                          <span style={{ ...NUM, color: COLOR_APAGADO, textAlign: 'right' }}>
-                            {item.cantidad} × {fmt(item.precio_unitario)}
-                          </span>
-                          <span style={{ ...NUM, color: COLOR_TEXTO, textAlign: 'right', minWidth: 72 }}>
-                            {fmt(item.subtotal ?? item.cantidad * item.precio_unitario)}
-                          </span>
-                        </div>
-                      ))}
+                  {(venta.items || []).map((item) => (
+                    <div
+                      key={item.producto_id}
+                      style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', columnGap: 16, padding: '4px 0', fontSize: 13 }}
+                    >
+                      <span style={{ color: COLOR_TEXTO, fontWeight: 500 }}>{item.nombre}</span>
+                      <span style={{ ...NUM, color: COLOR_APAGADO, textAlign: 'right' }}>
+                        {item.cantidad} × {fmt(item.precio_unitario)}
+                      </span>
+                      <span style={{ ...NUM, color: COLOR_TEXTO, textAlign: 'right', minWidth: 72 }}>
+                        {fmt(item.subtotal ?? item.cantidad * item.precio_unitario)}
+                      </span>
                     </div>
-                  ))
-                )}
-              </>
+                  ))}
+                </div>
+              ))
             )}
           </div>
         </div>
