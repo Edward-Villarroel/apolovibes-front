@@ -118,137 +118,384 @@ export default function ResenaModal({ pedido, onClose }) {
     (item) => yaResenados[item.producto_id] === undefined && (estrellas[item.producto_id] || 0) > 0
   );
 
+
   return (
     <div
       style={{
-        position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.49)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 9999, backdropFilter: 'blur(4px)', padding: 16,
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0, 0, 0, 0.58)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999,
+        backdropFilter: 'blur(5px)',
+        padding: 16,
       }}
       onClick={onClose}
     >
       <div
         style={{
-          background: 'var(--surface)', borderRadius: 16, padding: '32px 28px',
-          width: '100%', maxWidth: 560, boxShadow: '0 20px 60px rgba(0,0,0,.3)', 
-          textAlign: 'left', maxHeight: '86vh', overflowY: 'auto', boxSizing: 'border-box',
+          background: '#062957',
+          borderRadius: 22,
+          padding: '30px 28px',
+          width: '100%',
+          maxWidth: 760,
+          boxShadow: '0 24px 70px rgba(0,0,0,.45)',
+          textAlign: 'left',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          boxSizing: 'border-box',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <img src={mediaPath('statsApolo.webp')} alt="Logo" loading="lazy" decoding="async" width="512" height="512" style={{ display: 'block', height: 100, width: 'auto', margin: '0 auto 10px' }}/>
-        <h3 style={{ margin: '0 0 10px', fontSize: 18, fontWeight: 700, color: 'var(--text)', textAlign: 'center' }}>
+        {/* Mascota */}
+        <img
+          src={mediaPath('statsApolo.webp')}
+          alt="Valorar productos"
+          loading="lazy"
+          decoding="async"
+          width="512"
+          height="512"
+          style={{
+            display: 'block',
+            height: 112,
+            width: 'auto',
+            objectFit: 'contain',
+            margin: '0 auto 12px',
+          }}
+        />
+
+        {/* Título */}
+        <h3
+          style={{
+            margin: '0 0 18px',
+            fontSize: 25,
+            fontWeight: 750,
+            color: '#F5F8FF',
+            textAlign: 'center',
+          }}
+        >
           Valorar Nuestro producto
         </h3>
-        <div className="separador-suave" style={{ marginBottom: 18 }} />
-        <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--text-dim)', textAlign: 'center' }}>
-          ¿Quedaste conforme con nuestros productos? Agradeceriamos mucho si pudieras valorar nuestros productos. Elige cuántas estrellas quieres darle a cada producto de tu pedido.
+
+        {/* Descripción */}
+        <p
+          style={{
+            margin: '0 0 24px',
+            fontSize: 14,
+            lineHeight: 1.6,
+            color: '#B9D0EF',
+            textAlign: 'center',
+          }}
+        >
+          ¿Quedaste conforme con nuestros productos?
+          Agradeceríamos mucho si pudieras valorar nuestros
+          productos. Elige cuántas estrellas quieres darle
+          a cada producto de tu pedido.
         </p>
 
+        {/* Error */}
         {error && (
-          <p style={{ color: 'var(--red, #ef4444)', fontSize: 13, margin: '0 0 12px' }}>
+          <p
+            style={{
+              color: '#ff8585',
+              fontSize: 13,
+              margin: '0 0 16px',
+              textAlign: 'center',
+            }}
+          >
             {error}
           </p>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
+        {/* Productos */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 22,
+            marginBottom: 26,
+          }}
+        >
           {productos.map((item, idx) => {
-            const bloqueado = yaResenados[item.producto_id] !== undefined;
+            const bloqueado =
+              yaResenados[item.producto_id] !== undefined;
+
             const valor = estrellas[item.producto_id] || 0;
+
             return (
               <div
                 key={item.producto_id}
                 style={{
-                  display: 'flex', flexDirection: 'column', gap: 8,
-                  padding: '0 0 14px',
-                  borderBottom: idx < productos.length - 1 ? '1px solid var(--line)' : 'none',
-                  opacity: bloqueado ? 0.6 : 1,
-                  backgroundColor: 'var(--bg)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
+                  opacity: bloqueado ? 0.65 : 1,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <div style={{ fontSize: 13, color: 'var(--accent)', minWidth: 0 }}>
+                {/* Calificación */}
+                <div
+                  style={{
+                    padding: '18px 20px',
+                    borderRadius: 18,
+                    border: '2px solid #426FAF',
+                    background: 'rgba(255,255,255,0.045)',
+                  }}
+                >
+                  {/* Nombre del producto */}
+                  <div
+                    style={{
+                      fontSize: 13,
+                      color: '#F5A04A',
+                      marginBottom: 13,
+                      fontWeight: 600,
+                    }}
+                  >
                     {cargando ? (
                       <span
                         className="db-skel"
-                        style={{ display: 'block', height: 14, borderRadius: 7, width: '65%' }}
+                        style={{
+                          display: 'block',
+                          height: 14,
+                          borderRadius: 7,
+                          width: '45%',
+                        }}
                       />
                     ) : (
                       <>
                         {item.nombre || 'Producto'}
                         {item.color && (
-                          <span style={{ color: 'var(--text-on-bg)' }}> · {item.color}</span>
+                          <span style={{ color: '#D2E3F8' }}>
+                            {' · '}{item.color}
+                          </span>
                         )}
+
                         {bloqueado && (
-                          <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: 11,
+                              color: '#AFC5E2',
+                              marginTop: 4,
+                            }}
+                          >
                             Ya valorado
                           </span>
                         )}
                       </>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                    {Array.from({ length: 5 }).map((_, i) => {
-                      const n = i + 1;
-                      return (
-                        <button
-                          key={n}
-                          type="button"
-                          disabled={cargando || bloqueado || enviando}
-                          onClick={() => setEstrellas((prev) => ({ ...prev, [item.producto_id]: n }))}
-                          title={bloqueado ? 'Producto ya valorado' : `${n} estrella${n === 1 ? '' : 's'}`}
-                          style={{
-                            background: 'none', border: 'none', padding: 2,
-                            cursor: cargando || bloqueado || enviando ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          <Star
-                            size={20}
-                            fill={i < valor ? '#FA7F19' : 'none'}
-                            color={i < valor ? '#FA7F19' : 'var(--line)'}
-                          />
-                        </button>
-                      );
-                    })}
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        color: '#F5F8FF',
+                        fontSize: 19,
+                        fontWeight: 650,
+                      }}
+                    >
+                      <Star
+                        size={35}
+                        fill="#FA8A22"
+                        color="#FA8A22"
+                      />
+                      Tu calificación:
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 9,
+                      }}
+                    >
+                      {Array.from({ length: 5 }).map((_, i) => {
+                        const n = i + 1;
+
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            disabled={
+                              cargando || bloqueado || enviando
+                            }
+                            onClick={() =>
+                              setEstrellas((prev) => ({
+                                ...prev,
+                                [item.producto_id]: n,
+                              }))
+                            }
+                            title={
+                              bloqueado
+                                ? 'Producto ya valorado'
+                                : `${n} estrella${n === 1 ? '' : 's'}`
+                            }
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 2,
+                              cursor:
+                                cargando || bloqueado || enviando
+                                  ? 'not-allowed'
+                                  : 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Star
+                              size={34}
+                              strokeWidth={2.2}
+                              fill={
+                                i < valor ? '#FA8A22' : 'none'
+                              }
+                              color={
+                                i < valor ? '#FA8A22' : '#C6D8EF'
+                              }
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-                <textarea
-                  value={comentarios[item.producto_id] ?? ''}
-                  onChange={(e) => setComentarios((prev) => ({ ...prev, [item.producto_id]: sanitizarComentario(e.target.value) }))}
-                  placeholder="Escribe tu reseña (opcional)"
-                  maxLength={MAX_COMENTARIO}
-                  disabled={cargando || enviando || !!yaResenados[item.producto_id]}
+
+                {/* Reseña */}
+                <div
                   style={{
-                    width: '100%', boxSizing: 'border-box', textAlign: 'left',
-                    border: '1px solid var(--line)', background: 'var(--surface-3)',
-                    color: 'var(--text)', borderRadius: 10, padding: '10px 12px',
-                    fontFamily: 'inherit', fontSize: 13, resize: 'vertical', minHeight: 64,
-                    outline: 'none', opacity: enviando || yaResenados[item.producto_id] ? 0.6 : 1,
+                    padding: '16px 17px 12px',
+                    borderRadius: 18,
+                    border: '2px solid #426FAF',
+                    background: 'rgba(255,255,255,0.025)',
                   }}
-                />
+                >
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      color: '#F5F8FF',
+                      fontSize: 16,
+                      fontWeight: 600,
+                      marginBottom: 12,
+                    }}
+                  >                  
+                    <span style={{ color: '#FA8A22', fontSize: 23 }}>
+                      ✎
+                    </span>
+                    Escribe tu reseña (opcional)
+                  </label>
+
+                  <textarea
+                    value={comentarios[item.producto_id] ?? ''}
+                    onChange={(e) =>
+                      setComentarios((prev) => ({
+                        ...prev,
+                        [item.producto_id]: sanitizarComentario(
+                          e.target.value
+                        ),
+                      }))
+                    }
+                    placeholder="Comparte tu experiencia con nosotros..."
+                    maxLength={MAX_COMENTARIO}
+                    disabled={
+                      cargando ||
+                      enviando ||
+                      !!yaResenados[item.producto_id]
+                    }
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      textAlign: 'left',
+                      border: '2px solid #426FAF',
+                      background: 'rgba(112,153,202,0.17)',
+                      color: '#F5F8FF',
+                      borderRadius: 13,
+                      padding: '17px 19px',
+                      fontFamily: 'inherit',
+                      fontSize: 15,
+                      lineHeight: 1.5,
+                      resize: 'vertical',
+                      minHeight: 105,
+                      outline: 'none',
+                      opacity:
+                        enviando || bloqueado ? 0.6 : 1,
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      textAlign: 'right',
+                      fontSize: 11,
+                      color: '#AFC5E2',
+                      marginTop: 5,
+                    }}
+                  >
+                    {(comentarios[item.producto_id] ?? '').length}
+                    /{MAX_COMENTARIO}
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        {/* Botones originales */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 14,
+            flexWrap: 'wrap',
+          }}
+        >
           <button
             onClick={onClose}
             style={{
-              flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid var(--line)',
-              backgroundColor: 'var(--accent)', color: 'var(--text)', fontSize: 13, fontWeight: 500,
+              flex: 1,
+              minWidth: 120,
+              padding: '13px 10px',
+              borderRadius: 11,
+              border: '1px solid var(--line)',
+              backgroundColor: 'var(--accent)',
+              color: 'var(--text)',
+              fontSize: 14,
+              fontWeight: 500,
               cursor: 'pointer',
             }}
           >
             Cerrar
           </button>
+
           <button
             onClick={enviar}
             disabled={cargando || enviando || !hayPendientes}
             style={{
-              flex: 1, padding: '10px 0', borderRadius: 10, border: 'none',
-              backgroundColor: 'var(--green, #16bd10)', color: '#ffffff', fontSize: 13, fontWeight: 600,
-              cursor: cargando || enviando || !hayPendientes ? 'not-allowed' : 'pointer',
-              opacity: cargando || enviando || !hayPendientes ? 0.6 : 1,
+              flex: 1,
+              minWidth: 120,
+              padding: '13px 10px',
+              borderRadius: 11,
+              border: 'none',
+              backgroundColor: 'var(--green, #16bd10)',
+              color: '#ffffff',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor:
+                cargando || enviando || !hayPendientes
+                  ? 'not-allowed'
+                  : 'pointer',
+              opacity:
+                cargando || enviando || !hayPendientes ? 0.6 : 1,
             }}
           >
             {enviando ? 'Enviando…' : 'Enviar valoración'}
