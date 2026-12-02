@@ -83,22 +83,39 @@ function esPublica(path, metodo) {
   return PUBLIC_PATHS.some(p => path === p || path.startsWith(`${p}/`))
 }
 
+const ESPERA_ROTACION_CONCURRENTE_MS = 300
+
+async function pedirRefresh() {
+  const res = await fetchConTimeout(
+    `${BASE_URL}/auth/refresh`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    },
+    TIMEOUT_REFRESH_MS
+  )
+  const body = await res.json().catch(() => null)
+  return { ok: res.ok, body }
+}
+
 export function intentarRefresh() {
   if (refreshPromise) return refreshPromise
 
   refreshPromise = (async () => {
     try {
-      const res = await fetchConTimeout(
-        `${BASE_URL}/auth/refresh`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-        },
-        TIMEOUT_REFRESH_MS
+      const primero = await pedirRefresh()
+      if (primero.ok) return primero
+
+      // Otra pestaña roto el mismo refresh un instante antes: su Set-Cookie ya
+      // llego al navegador, asi que un reintento usa la cookie nueva y no hace
+      // falta cerrar la sesion.
+      if (primero.body?.codigo !== 'rotacion_concurrente') return primero
+      await new Promise(resolver =>
+        setTimeout(resolver, ESPERA_ROTACION_CONCURRENTE_MS)
       )
-      const body = await res.json().catch(() => null)
-      return { ok: res.ok, body }
+      const segundo = await pedirRefresh()
+      return segundo.ok ? segundo : primero
     } finally {
       refreshPromise = null
     }
