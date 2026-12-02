@@ -150,78 +150,85 @@ export default function ResenaModal({ pedido, onClose }) {
           </p>
         )}
 
-        {cargando ? (
-          <p style={{ color: 'var(--text-dim)', fontSize: 13, textAlign: 'center', marginBottom: 30 }}>Cargando…</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
-            {productos.map((item, idx) => {
-              const bloqueado = yaResenados[item.producto_id] !== undefined;
-              const valor = estrellas[item.producto_id] || 0;
-              return (
-                <div
-                  key={item.producto_id}
-                  style={{
-                    display: 'flex', flexDirection: 'column', gap: 8,
-                    padding: '0 0 14px',
-                    borderBottom: idx < productos.length - 1 ? '1px solid var(--line)' : 'none',
-                    opacity: bloqueado ? 0.6 : 1,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                    <div style={{ fontSize: 13, color: 'var(--accent)', minWidth: 0 }}>
-                      {item.nombre || 'Producto'}
-                      {item.color && (
-                        <span style={{ color: 'var(--text-on-bg)' }}> · {item.color}</span>
-                      )}
-                      {bloqueado && (
-                        <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
-                          Ya valorado
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                      {Array.from({ length: 5 }).map((_, i) => {
-                        const n = i + 1;
-                        return (
-                          <button
-                            key={n}
-                            type="button"
-                            disabled={bloqueado || enviando}
-                            onClick={() => setEstrellas((prev) => ({ ...prev, [item.producto_id]: n }))}
-                            title={bloqueado ? 'Producto ya valorado' : `${n} estrella${n === 1 ? '' : 's'}`}
-                            style={{
-                              background: 'none', border: 'none', padding: 2, cursor: bloqueado || enviando ? 'not-allowed' : 'pointer',
-                            }}
-                          >
-                            <Star
-                              size={20}
-                              fill={i < valor ? '#FA7F19' : 'none'}
-                              color={i < valor ? '#FA7F19' : 'var(--line)'}
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 20 }}>
+          {productos.map((item, idx) => {
+            const bloqueado = yaResenados[item.producto_id] !== undefined;
+            const valor = estrellas[item.producto_id] || 0;
+            return (
+              <div
+                key={item.producto_id}
+                style={{
+                  display: 'flex', flexDirection: 'column', gap: 8,
+                  padding: '0 0 14px',
+                  borderBottom: idx < productos.length - 1 ? '1px solid var(--line)' : 'none',
+                  opacity: bloqueado ? 0.6 : 1,
+                  backgroundColor: 'var(--bg)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <div style={{ fontSize: 13, color: 'var(--accent)', minWidth: 0 }}>
+                    {cargando ? (
+                      <span
+                        className="db-skel"
+                        style={{ display: 'block', height: 14, borderRadius: 7, width: '65%' }}
+                      />
+                    ) : (
+                      <>
+                        {item.nombre || 'Producto'}
+                        {item.color && (
+                          <span style={{ color: 'var(--text-on-bg)' }}> · {item.color}</span>
+                        )}
+                        {bloqueado && (
+                          <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
+                            Ya valorado
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
-                  <textarea
-                    value={comentarios[item.producto_id] ?? ''}
-                    onChange={(e) => setComentarios((prev) => ({ ...prev, [item.producto_id]: sanitizarComentario(e.target.value) }))}
-                    placeholder="Escribe tu reseña (opcional)"
-                    maxLength={MAX_COMENTARIO}
-                    disabled={enviando || !!yaResenados[item.producto_id]}
-                    style={{
-                      width: '100%', boxSizing: 'border-box', textAlign: 'left',
-                      border: '1px solid var(--line)', background: 'var(--surface-3)',
-                      color: 'var(--text)', borderRadius: 10, padding: '10px 12px',
-                      fontFamily: 'inherit', fontSize: 13, resize: 'vertical', minHeight: 64,
-                      outline: 'none', opacity: enviando || yaResenados[item.producto_id] ? 0.6 : 1,
-                    }}
-                  />
+                  <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
+                    {Array.from({ length: 5 }).map((_, i) => {
+                      const n = i + 1;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          disabled={cargando || bloqueado || enviando}
+                          onClick={() => setEstrellas((prev) => ({ ...prev, [item.producto_id]: n }))}
+                          title={bloqueado ? 'Producto ya valorado' : `${n} estrella${n === 1 ? '' : 's'}`}
+                          style={{
+                            background: 'none', border: 'none', padding: 2,
+                            cursor: cargando || bloqueado || enviando ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          <Star
+                            size={20}
+                            fill={i < valor ? '#FA7F19' : 'none'}
+                            color={i < valor ? '#FA7F19' : 'var(--line)'}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+                <textarea
+                  value={comentarios[item.producto_id] ?? ''}
+                  onChange={(e) => setComentarios((prev) => ({ ...prev, [item.producto_id]: sanitizarComentario(e.target.value) }))}
+                  placeholder="Escribe tu reseña (opcional)"
+                  maxLength={MAX_COMENTARIO}
+                  disabled={cargando || enviando || !!yaResenados[item.producto_id]}
+                  style={{
+                    width: '100%', boxSizing: 'border-box', textAlign: 'left',
+                    border: '1px solid var(--line)', background: 'var(--surface-3)',
+                    color: 'var(--text)', borderRadius: 10, padding: '10px 12px',
+                    fontFamily: 'inherit', fontSize: 13, resize: 'vertical', minHeight: 64,
+                    outline: 'none', opacity: enviando || yaResenados[item.producto_id] ? 0.6 : 1,
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button
