@@ -46,3 +46,21 @@
     ExpiresDefault "access plus 1 year"
   </FilesMatch>
 </IfModule>
+
+# Content-Security-Policy en MODO REPORT-ONLY: nada se bloquea, el navegador
+# solo avisa. Sirve para descubrir los origenes que falten sin cortarles el
+# sitio a los usuarios. Cuando los reports dejen de aparecer en el gateway
+# (POST /api/csp-report), se cambia a `Content-Security-Policy` para enforce.
+#
+# Origenes tomados del codigo, no de suposiciones:
+#   - script: el hash es el script inline de index.html (aplica el tema antes
+#     del primer render). Si se edita ese script hay que recalcularlo:
+#       python -c "import re,hashlib,base64,pathlib;p=pathlib.Path('index.html').read_text();m=re.search(r'<script>(.*?)</script>',p,re.S);print(\"'sha256-\"+base64.b64encode(hashlib.sha256(m.group(1).encode()).digest()).decode()+\"'\")"
+#   - recaptcha: www.google.com (api.js + iframe) y www.gstatic.com (badge).
+#   - Tuu NO va en frame-src: Checkout/Pedidos usan window.location.href y
+#     window.open, es navegacion de nivel superior y CSP no la corta.
+#   - style lleva unsafe-inline porque React inyecta <style>{...} y style={{}}
+#     por todo el codigo (mas de 100 ocurrencias). Es la parte mas debil del
+#     CSP; acotarla exigiria sacar los estilos inline del frontend.
+#   - connect incluye la API y Supabase, que es donde va el catalogo.
+Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-Bf0rFiXHNhSIvQjSVZC3LeiQqm6DqqEOJ9+UDOtQkp0=' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api.apolovibes3d.cl https://egcpkhmcyjxihxbdsjxf.supabase.co https://www.gstatic.com; connect-src 'self' https://api.apolovibes3d.cl https://egcpkhmcyjxihxbdsjxf.supabase.co https://www.google.com; worker-src 'self' blob:; frame-src https://www.google.com; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://api.apolovibes3d.cl/api/csp-report"
