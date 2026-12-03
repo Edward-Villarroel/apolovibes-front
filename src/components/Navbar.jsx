@@ -287,13 +287,15 @@ export default function Navbar() {
                 isLoggedIn ? setUserMenuOpen(v => !v) : abrirLogin()
               }}
               aria-label="Mi cuenta"
+              aria-disabled={authCargando}
               style={{
                 width: 34, height: 34, borderRadius: '50%',
                 border: '1.5px solid rgba(251,247,238,.3)',
                 background: 'rgba(251,247,238,.1)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 cursor: authCargando ? 'default' : 'pointer', color: '#FBF7EE',
-                transition: 'border-color .2s, background .35s',
+                opacity: authCargando ? 0.6 : 1,
+                transition: 'border-color .2s, background .35s, opacity .2s',
               }}
               onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(251,247,238,.6)'; e.currentTarget.style.background = 'rgba(251,247,238,.15)' }}
               onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(251,247,238,.3)'; e.currentTarget.style.background = 'rgba(251,247,238,.1)' }}
