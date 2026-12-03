@@ -463,9 +463,8 @@ export default function ProductoDetalle() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 4px 14px' }}>
-                <Palette size={26} color={COLOR_BUTTON} />
                 <span style={{ fontSize: 18, fontWeight: 500, color: 'var(--text-on-bg)' }}>
-                  Elige un color
+                  Seleciona un color
                 </span>
               </div>
 
@@ -570,7 +569,7 @@ export default function ProductoDetalle() {
                 gap: 8
               }}
             >
-              {!bloqueado && !faltaElegirColor && !agregando && (
+              {!bloqueado && !agregando && (
                 <img
                   src={mediaPath('cart.png')}
                   alt=""
@@ -579,7 +578,7 @@ export default function ProductoDetalle() {
               )}
               {producto.sinStock
                 ? 'Sin Stock'
-                : faltaElegirColor ? 'Selecciona un color' : agregando ? 'Agregando...' : 'Agregar al carrito'}
+                : agregando ? 'Agregando...' : 'Agregar al carrito'}
             </button>
           </div>
           <div style={{
