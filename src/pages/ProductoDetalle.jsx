@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useProductos } from '../context/ProductContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { Minus, Plus, Star, Palette, Check } from 'lucide-react'
+import { Minus, Plus, Star, Check, RefreshCw } from 'lucide-react'
 import ProductCarousel from '../components/ProductCarousel.jsx'
 import { productoApi, registrarColores } from '../services/products.js'
 import { listarColores, precargarColores } from '../services/catalogo.js'
@@ -127,7 +127,22 @@ export default function ProductoDetalle() {
     [productos, producto]
   )
 
-  if (cargando) return <div className="wrap" style={{ padding: 80 }}>Cargando…</div>
+  if (cargando) {
+    return (
+      <div className="wrap cot-pagina pagina-loader">
+        <style>{`
+          @keyframes producto-spin { to { transform: rotate(360deg); } }
+        `}</style>
+
+        <RefreshCw
+          size={38}
+          color="var(--accent, #FA7F19)"
+          strokeWidth={2.5}
+          style={{ animation: 'producto-spin 1s linear infinite' }}
+        />
+      </div>
+    )
+  }
   if (!producto) return <NotFound mostrarCatalogo />
 
   const categoria = categorias.find(c => c.id === producto.categoria_id)
@@ -463,7 +478,7 @@ export default function ProductoDetalle() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 4px 14px' }}>
-                <span style={{ fontSize: 18, fontWeight: 500, color: 'var(--text-on-bg)' }}>
+                <span style={{ fontSize: 18, color: 'var(--text-on-bg)' }}>
                   Seleciona un color
                 </span>
               </div>
