@@ -2020,3 +2020,14 @@ label {
   .checkout-grid > aside { grid-column: 2; grid-row: 1 / span 2; }
   .checkout-grid > .checkout-pago { grid-column: 1; grid-row: 2; }
 }
+
+.checkout-seccion {
+  padding-top: 48px;
+  padding-bottom: 80px;
+}
+
+@media (max-width: 768px) {
+  .checkout-seccion {
+    padding-bottom: 24px;
+  }
+}

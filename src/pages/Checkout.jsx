@@ -478,7 +478,7 @@ export default function Checkout() {
 
 
   return (
-    <section className="wrap" style={{ paddingTop: '48px', paddingBottom: '80px' }}>
+    <section className="wrap checkout-section">
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
         <img src={mediaPath('nombrelogo.webp')} alt='logo' className='nombre-logo' loading="lazy" decoding="async" width="512" height="72" />
         <p style={{ fontSize: 13, color: 'var(--text-dim)', margin: 0 }}>
