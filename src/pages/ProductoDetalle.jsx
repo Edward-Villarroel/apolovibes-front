@@ -27,10 +27,10 @@ function specsFiltrados(specs, material, tamano, color) {
   })
 }
 
-function FotoColor({ src, size }) {
+function FotoColor({ src, size = 56 }) {
   const [lista, setLista] = useState(false)
   return (
-    <span style={{ position: 'relative', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, display: 'block' }}>
+    <span className="color-foto" style={{ position: 'relative', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, display: 'block' }}>
       {!lista && <span className="color-skel" style={{ position: 'absolute', inset: 0 }} />}
       <img
         src={src}
@@ -162,18 +162,17 @@ export default function ProductoDetalle() {
   return (
     <section className="wrap" style={{ paddingTop: '25px', paddingBottom: '80px' }}>
       <style>{`
-  .color-pills { display: none !important; }
- @media (min-width: 769px) {
-  .color-card-mobile button { min-height: 60px !important; }
-  .color-card-mobile button > span:first-child { width: 40px !important; height: 40px !important; }
-}
-    .color-skel {
-  background: var(--surface-3);
-  animation: color-pulse 1.2s ease-in-out infinite;
-}
-@keyframes color-pulse { 50% { opacity: .45; } }
-  }
-`}</style>
+        .color-pills { display: none !important; }
+        .color-skel {
+          background: var(--surface-3);
+          animation: color-pulse 1.2s ease-in-out infinite;
+        }
+        @keyframes color-pulse { 50% { opacity: .45; } }
+        @media (min-width: 769px) {
+          .color-card-mobile button { min-height: 60px !important; }
+          .color-card-mobile .color-foto { width: 40px !important; height: 40px !important; }
+        }
+      `}</style>
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -465,7 +464,7 @@ export default function ProductoDetalle() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 4px 14px' }}>
                 <Palette size={26} color={COLOR_BUTTON} />
-                <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-on-bg)' }}>
+                <span style={{ fontSize: 18, fontWeight: 500, color: 'var(--text-on-bg)' }}>
                   Elige un color
                 </span>
               </div>
@@ -498,10 +497,7 @@ export default function ProductoDetalle() {
                       {c.imagen && (
                         <FotoColor
                           src={urlMedia(c.imagen_thumb || c.imagen)}
-                          alt=""
-                          loading="eager"
-                          decoding="async"
-                          style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                          size={56}
                         />
                       )}
                       <span>{c.nombre}</span>
