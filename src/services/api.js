@@ -65,7 +65,10 @@ function authHeaders() {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 }
 
-function guardarToken(token) {
+// Lo llama AuthContext.login() en cada establecimiento de sesión (bootstrap,
+// Google y login email/MFA): sin esto, el access token de React state nunca
+// llega a la memoria y toda request autenticada sale sin Authorization.
+export function guardarToken(token) {
   accessToken = token
 }
 
@@ -87,7 +90,7 @@ async function pedirRefresh() {
     TIMEOUT_REFRESH_MS
   )
   const body = await res.json().catch(() => null)
-  return { ok: res.ok, body }
+  return { ok: res.ok, body, status: res.status }
 }
 
 export function intentarRefresh() {
@@ -149,7 +152,7 @@ async function request(path, options = {}, _retry = false) {
   )
 
   if (res.status === 401 && !_retry && !EXCLUDE_RETRY.includes(path)) {
-    const { ok, body } = await intentarRefresh()
+    const { ok, body, status } = await intentarRefresh()
 
     if (ok && body?.access_token) {
       guardarToken(body.access_token)
@@ -174,6 +177,19 @@ async function request(path, options = {}, _retry = false) {
         throw await errorDeRespuesta(retryRes, path)
       }
       return retryRes.json()
+    }
+
+    // Solo un 401 definitivo del refresh cierra la sesión. Un 429 (rate
+    // limit) o un 5xx son transitorios: matar la sesión por eso dejaba al
+    // usuario deslogueado ante un blip del servidor.
+    if (status !== 401) {
+      const e = new Error(
+        status === 429
+          ? 'Demasiados intentos de renovar la sesión. Espera unos segundos y vuelve a intentar.'
+          : 'No pudimos renovar la sesión. Vuelve a intentar en unos segundos.'
+      )
+      e.status = status
+      throw e
     }
 
     accessToken = null

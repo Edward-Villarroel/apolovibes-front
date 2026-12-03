@@ -470,6 +470,19 @@ function DetalleCotizacionModal({ cotizacion, onClose }) {
     );
 }
 
+function prepargarImagenes(urls) {
+    return Promise.all(
+        urls.map(
+            (url) => 
+                new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = img.onerror = resolve;
+                    img.src = url;
+                })
+        )
+    );
+}
+
 export default function MisCotizaciones() {
     const { isLoggedIn, user, cargando: cargandoAuth } = useAuth();
     const [cargando, setCargando] = useState(true);
@@ -482,6 +495,10 @@ export default function MisCotizaciones() {
     const [filasPorPagina, setFilasPorFagina] = useState(
         () => (window.innerWidth <= 768 ? 5 : 10)
     );
+
+    const [imagenesListas, setImagenesListas] = useState(false);
+    const [primeraCarga, setPrimeraCarga] = useState(true);
+
 
     async function cargar() {
         setCargando(true);
@@ -517,13 +534,27 @@ export default function MisCotizaciones() {
         return cotizaciones.slice(inicio, inicio + filasPorPagina);
     }, [cotizaciones, pagina, filasPorPagina]);
 
-    // Sin redirigir mientras la sesión se hidrata vía refresh: si no, un
-    // usuario logueado rebotaría a '/' en cada carga de esta página.
+    useEffect(() => {
+        if (cargando) return;
+        let cancelado = false;
+        setImagenesListas(false);
+
+        const urls = cotizacionesPagina.map((c) => urlImagenCotizacion(c.thumb_url || c.imagen_thumb)).filter(Boolean);
+        prepargarImagenes(urls).then(() => {
+            if (!cancelado) {
+                setImagenesListas(true);
+                setPrimeraCarga(false);
+            }
+        });
+        return () => { cancelado = true; };
+    }, [cotizacionesPagina, cargando]);
+
+
     if (!isLoggedIn && !cargandoAuth) {
         return <Navigate to="/" replace />;
     }
 
-    if (cargando) {
+    if (cargando || (primeraCarga && cotizaciones.length > 0 && !imagenesListas)) {
         return (
             <div className="wrap cot-pagina pagina-loader">
                 <style>{`
@@ -583,7 +614,7 @@ export default function MisCotizaciones() {
                 </div>
             ) : (
                 <>
-                    <div className="cot-tabla-wrap cotizaciones-tabla">
+                    <div className="cot-tabla-wrap cotizaciones-tabla" style={{ opacity: imagenesListas ? 1 : 0.5, transition: 'opacity .2s' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'center' }}>
                             <thead style={{ borderBottom: '1px solid var(--surface-3)' }}>
                                 <tr style={{ color: 'var(--text-on-bg)', textAlign: 'center', fontSize: 11, textTransform: 'uppercase' }}>
@@ -665,7 +696,7 @@ export default function MisCotizaciones() {
                         </table>
                     </div>
 
-                    <div className="cotizaciones-tarjetas">
+                    <div className="cotizaciones-tarjetas" style={{ opacity: imagenesListas ? 1 : 0.5, transition: 'opacity .2s' }}>
                         {cotizacionesPagina.map((c) => {
                             const estadoMostrado = c.pagada ? 'pagada' : c.estado;
                             const estilo = estilosEstado[estadoMostrado] || estilosEstado.pendiente;

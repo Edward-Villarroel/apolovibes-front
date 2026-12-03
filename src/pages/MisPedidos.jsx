@@ -136,6 +136,19 @@ function FilaDato({ icono: Icono, etiqueta, valor }) {
 
 let cachePedidos = { usuarioId: null, pedidos: null };
 
+function precargarImagenes(urls) {
+  return Promise.all(
+    urls.map(
+      (url) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = resolve;
+          img.src = url;
+        })
+    )
+  );
+}
+
 function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMensaje }) {
   const navigate = useNavigate();
   const { repetirPedido } = useCart();
@@ -171,6 +184,23 @@ function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMen
     ? Number(pedido.descuento_cupon)
     : Number(pedido.descuento || pedido.monto_cupon || 0);
   const cuponCodigo = pedido.cupon_codigo || pedido.codigo_cupon || pedido.cupon?.codigo || '';
+
+  const [imagenesListas, setImagenesListas] = useState(false);
+
+  useEffect(() => {
+    let cancelado = false;
+    const urls = itemsPedido
+      .map((i) => (i.imagen ? urlMedia(i.imangen) : null))
+      .filter(Boolean);
+
+    Promise.race([
+      precargarImagenes(urls),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]).then(() => {
+      if (!cancelado) setImagenesListas(true);
+    });
+    return () => { cancelado = true; }
+  }, [pedido.id])
 
   async function repetir() {
     setRepitiendo(true);
@@ -331,47 +361,58 @@ function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMen
 
               {/* Productos */}
               <div style={{ borderTop: `1px solid ${LINEA}` }}>
-                {itemsPedido.map((item, i) => (
-                  <div
-                    key={`${item.producto_id}-${item.color || ''}-${i}`}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
-                      borderBottom: `1px solid ${LINEA}`,
-                    }}
-                  >
-                    <div style={{
-                      width: 56, height: 56, borderRadius: 10, background: 'var(--input-bg)', flexShrink: 0,
-                      overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      {item.imagen ? (
-                        <img
-                          src={urlMedia(item.imagen)}
-                          alt={item.nombre || 'Producto'}
-                          loading="lazy" decoding="async" width="56" height="56"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <Package size={24} color="#8A94A3" />
-                      )}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
-                        {item.nombre || 'Producto'}
-                      </div>
-                      <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
-                        {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
-                        {formatoPesos(item.precio_unitario * item.cantidad)}
-                      </div>
-                      <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
-                        {formatoPesos(item.precio_unitario)} c/u
-                      </div>
-                    </div>
+                {!imagenesListas ? (
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '32px 0', minHeight: itemsPedido.length * 60 }}>
+                    <RefreshCw
+                      size={28}
+                      color="var(--accent, #FA7F19)"
+                      strokeWidth={2.5}
+                      style={{ animation: 'pedidos-spin 1s linear infinite' }}
+                    />
                   </div>
-                ))}
+                ) : (
+                  itemsPedido.map((item, i) => (
+                      <div
+                        key={`${item.producto_id}-${item.color || ''}-${i}`}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
+                          borderBottom: `1px solid ${LINEA}`,
+                        }}
+                      >
+                        <div style={{
+                          width: 56, height: 56, borderRadius: 10, background: 'var(--input-bg)', flexShrink: 0,
+                          overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          {item.imagen ? (
+                            <img
+                              src={urlMedia(item.imagen)}
+                              alt={item.nombre || 'Producto'}
+                              loading="lazy" decoding="async" width="56" height="56"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <Package size={24} color="#8A94A3" />
+                          )}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
+                            {item.nombre || 'Producto'}
+                          </div>
+                          <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
+                            {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                          <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
+                            {formatoPesos(item.precio_unitario * item.cantidad)}
+                          </div>
+                          <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
+                            {formatoPesos(item.precio_unitario)} c/u
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
               </div>
 
               {/* Totales */}
@@ -748,8 +789,6 @@ export default function MisPedidos() {
     return pedidos.slice(inicio, inicio + filasPorPagina);
   }, [pedidos, pagina, filasPorPagina]);
 
-  // Sin redirigir mientras la sesión se hidrata vía refresh: si no, un
-  // usuario logueado rebotaría a '/' en cada carga de esta página.
   if (!isLoggedIn && !cargandoAuth) {
     return <Navigate to="/" replace />;
   }
@@ -758,10 +797,10 @@ export default function MisPedidos() {
     return (
       <div className="wrap cot-pagina pagina-loader">
         <style>{`
-                @keyframes pedidos-spin {
-                    to { transform: rotate(360deg); }
-                }
-            `}</style>
+  @keyframes pedidos-spin { to { transform: rotate(360deg); } }
+  .modal-scroll::-webkit-scrollbar { width: 6px; }
+  ...resto igual...
+`}</style>
 
         <RefreshCw
           size={38}

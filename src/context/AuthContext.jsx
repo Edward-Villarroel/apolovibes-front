@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { api, intentarRefresh, EVENTO_SESION_EXPIRADA } from '../services/api.js'
+import { api, intentarRefresh, guardarToken, EVENTO_SESION_EXPIRADA } from '../services/api.js'
 import { olvidarAvisoMfa } from '../utils/avisoMfa.js'
 
 const AuthContext = createContext(null)
@@ -17,6 +17,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback((sesion) => {
+    // Siembra el token en la memoria de api.js: es lo que hacen leer
+    // authHeaders() en cada request. Sin esto, /cart y demás salen en 401.
+    if (sesion?.token) guardarToken(sesion.token)
     olvidarAvisoMfa(sesion?.user?.id)
     setAuth(sesion)
   }, [])
