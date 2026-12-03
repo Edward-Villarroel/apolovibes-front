@@ -1,7 +1,6 @@
 
 
 const BASE_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api'
-const AUTH_STORAGE_KEY = 'apolovibes_auth'
 // Evento con el que el cliente HTTP avisa que la sesión ya no se pudo renovar.
 // Antes solo se borraba localStorage: React seguía creyendo que el usuario
 // estaba logueado (el panel admin quedaba en un estado inconsistente).
@@ -58,24 +57,16 @@ function errorDeRespuesta(res, path) {
 const PUBLIC_PATHS = ['/productos', '/categorias', '/productos/']
 const METODOS_ESCRITURA = ['POST', 'PUT', 'PATCH', 'DELETE']
 let refreshPromise = null
+// Access token SOLO en memoria (nunca en localStorage: cualquier XSS lo
+// leeria de ahi). La sesion se re-hidrata con la cookie de refresh al montar.
+let accessToken = null
 
 function authHeaders() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
-    const data = raw ? JSON.parse(raw) : null
-    return data?.token ? { Authorization: `Bearer ${data.token}` } : {}
-  } catch {
-    return {}
-  }
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 }
 
 function guardarToken(token) {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
-    const data = raw ? JSON.parse(raw) : {}
-    data.token = token
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data))
-  } catch {}
+  accessToken = token
 }
 
 function esPublica(path, metodo) {
@@ -185,7 +176,7 @@ async function request(path, options = {}, _retry = false) {
       return retryRes.json()
     }
 
-    localStorage.removeItem(AUTH_STORAGE_KEY)
+    accessToken = null
     window.dispatchEvent(new CustomEvent(EVENTO_SESION_EXPIRADA))
     throw new Error('Sesion expirada. Inicie sesion de nuevo.')
   }
@@ -225,7 +216,7 @@ export const api = {
         headers: authHeaders(),
       })
     } catch { /* best-effort */ }
-    localStorage.removeItem(AUTH_STORAGE_KEY)
+    accessToken = null
   },
 }
  

@@ -234,7 +234,7 @@ Ninguna de estas cookies se usa para publicidad ni para seguimiento.
 
 3. Almacenamiento Local
 Además de las cookies, el navegador guarda información en su dispositivo:
-- Sesión iniciada: guarda el token de acceso y los datos básicos de su cuenta para no pedirle que ingrese en cada visita.
+- Sesión iniciada: se conserva en cookies necesarias (una de ellas no puede ser leída por el código del Sitio) y en la memoria de la pestaña mientras esta permanece abierta; no se guarda en el almacenamiento local del navegador.
 - Tema visual: su preferencia de tema claro u oscuro.
 - Avisos de seguridad: recuerdan, solo mientras la pestaña está abierta, que hay una verificación en dos pasos pendiente o un aviso de seguridad por mostrar.
 El carrito de compras no se guarda en su navegador: se almacena en su cuenta en nuestros servidores.

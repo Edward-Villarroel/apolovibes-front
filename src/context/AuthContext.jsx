@@ -2,32 +2,11 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { api, intentarRefresh, EVENTO_SESION_EXPIRADA } from '../services/api.js'
 import { olvidarAvisoMfa } from '../utils/avisoMfa.js'
 
-const AUTH_KEY = 'apolovibes_auth'
-
-function loadAuth() {
-  try {
-    const raw = localStorage.getItem(AUTH_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [auth, setAuth] = useState(loadAuth)
-  const [cargando, setCargando] = useState(
-    () => new URLSearchParams(window.location.search).get('login') === 'google'
-  )
-
-  useEffect(() => {
-    if (auth) {
-      localStorage.setItem(AUTH_KEY, JSON.stringify(auth))
-    } else {
-      localStorage.removeItem(AUTH_KEY)
-    }
-  }, [auth])
+  const [auth, setAuth] = useState(null)
+  const [cargando, setCargando] = useState(true)
 
   const user = auth?.user ?? null
 
@@ -39,9 +18,6 @@ export function AuthProvider({ children }) {
 
   const login = useCallback((sesion) => {
     olvidarAvisoMfa(sesion?.user?.id)
-    try {
-      if (sesion) localStorage.setItem(AUTH_KEY, JSON.stringify(sesion))
-    } catch {}
     setAuth(sesion)
   }, [])
 
@@ -55,13 +31,22 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    // Migración: versiones anteriores guardaban el access token en
+    // localStorage['apolovibes_auth']. Ahora vive solo en memoria; se limpia
+    // el residuo una sola vez por carga de página.
+    try { localStorage.removeItem('apolovibes_auth') } catch {}
+
     const params = new URLSearchParams(window.location.search)
-    if (params.get('login') !== 'google') return
+    const esGoogle = params.get('login') === 'google'
     const error = params.get('error')
-    const url = new URL(window.location.href)
-    url.search = ''
-    window.history.replaceState({}, '', url)
-    if (error) {
+
+    if (esGoogle) {
+      const url = new URL(window.location.href)
+      url.search = ''
+      window.history.replaceState({}, '', url)
+    }
+
+    if (esGoogle && error) {
       const mensaje =
         error === 'cuenta_inactiva'
           ? 'Tu cuenta está desactivada'
@@ -70,24 +55,32 @@ export function AuthProvider({ children }) {
       alert(mensaje)
       return
     }
-    if (params.get('mfa')) {
-      setCargando(false)
+
+    if (esGoogle && params.get('mfa')) {
       sessionStorage.setItem('apolovibes_mfa_pendiente', '1')
       window.dispatchEvent(new CustomEvent('apolovibes:google-mfa'))
+      setCargando(false)
       return
     }
+
+    // Hidratación de la sesión: sin storage, la única fuente es la cookie de
+    // refresh (httpOnly). Si no hay sesión válida, el refresh falla en
+    // silencio y la app queda como anónima.
     ;(async () => {
       try {
         const { ok, body } = await intentarRefresh()
-        if (!ok || !body?.access_token) throw new Error('refresh fallido')
-        login({ token: body.access_token, user: body.user })
+        if (ok && body?.access_token) {
+          login({ token: body.access_token, user: body.user })
+        } else if (esGoogle) {
+          alert('No se pudo iniciar sesión con Google')
+        }
       } catch {
-        alert('No se pudo iniciar sesión con Google')
+        if (esGoogle) alert('No se pudo iniciar sesión con Google')
       } finally {
         setCargando(false)
       }
     })()
-  }, [])
+  }, [login])
 
   return (
     <AuthContext.Provider value={{ user, token: auth?.token ?? null, isLoggedIn: !!user, isAdmin: user?.rol === 'admin', 

@@ -471,7 +471,7 @@ function DetalleCotizacionModal({ cotizacion, onClose }) {
 }
 
 export default function MisCotizaciones() {
-    const { isLoggedIn, user } = useAuth();
+    const { isLoggedIn, user, cargando: cargandoAuth } = useAuth();
     const [cargando, setCargando] = useState(true);
     const [cotizaciones, setCotizaciones] = useState([]);
     const [error, setError] = useState(null);
@@ -517,7 +517,9 @@ export default function MisCotizaciones() {
         return cotizaciones.slice(inicio, inicio + filasPorPagina);
     }, [cotizaciones, pagina, filasPorPagina]);
 
-    if (!isLoggedIn) {
+    // Sin redirigir mientras la sesión se hidrata vía refresh: si no, un
+    // usuario logueado rebotaría a '/' en cada carga de esta página.
+    if (!isLoggedIn && !cargandoAuth) {
         return <Navigate to="/" replace />;
     }
 

@@ -5,12 +5,16 @@ import { useCart } from '../context/CartContext.jsx'
 import { mediaPath } from '../utils/media.js'
 
 export default function RutaCliente({ children }) {
-    const { isLoggedIn, isAdmin, isEmpleado } = useAuth()
+    const { isLoggedIn, isAdmin, isEmpleado, cargando } = useAuth()
     const { abrirLogin } = useCart()
 
     useEffect(() => {
-        if (!isLoggedIn) abrirLogin()
-    }, [isLoggedIn])
+        if (!cargando && !isLoggedIn) abrirLogin()
+    }, [cargando, isLoggedIn])
+
+    // Mientras la sesión se hidrata no se muestra nada: si no, un usuario
+    // logueado vería "Debes iniciar sesión" y se abriría el modal de login.
+    if (cargando) return null
 
     if (isAdmin) return <Navigate to="/admin" replace />
     if (isEmpleado) return <Navigate to="/admin/venta" replace />
