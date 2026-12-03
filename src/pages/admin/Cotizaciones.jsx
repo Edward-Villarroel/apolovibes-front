@@ -86,6 +86,19 @@ function urlImagenCotizacion(valor) {
   return /^(https?:|data:|blob:)/i.test(String(valor).trim()) ? String(valor).trim() : urlMedia(valor)
 }
 
+function precargarImagenes(urls) {
+  return Promise.all(
+    urls.map(
+      (url) =>
+        new Promise((resolve) => {
+          const img = new Image()
+          img.onload = img.onerror = resolve
+          img.src = url
+        })
+    )
+  )
+}
+
 function MiniaturaModal({ src, thumbSrc, nombre }) {
   const [fallo, setFallo] = useState(false)
   const [originalLista, setOriginalLista] = useState(false)
@@ -139,7 +152,6 @@ function ThumbCotizacionLista({ src, nombre }) {
           src={url}
           alt={`Miniatura de cotización de ${nombre || 'cliente'}`}
           loading="eager"
-          fetchPriority="low"
           decoding="async"
           width="48"
           height="48"
@@ -266,7 +278,7 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
       setAccionEnCurso(null)
     }
   }
- 
+
   return (
     <div
       style={{
@@ -637,7 +649,7 @@ function DetalleCotizacionModal({ cotizacion, onClose, precios, setPrecios, usar
                       opacity: accionEnCurso !== null ? 0.6 : 1,
                     }}
                   >
-                   {accionEnCurso === 'aprobar' ? 'Aprobando...' : 'Aprobar cotización'}
+                    {accionEnCurso === 'aprobar' ? 'Aprobando...' : 'Aprobar cotización'}
                   </button>
                 </div>
               </div>
@@ -727,6 +739,8 @@ export default function Cotizaciones() {
   const [detalle, setDetalle] = useState(null)
   const [pagina, setPagina] = useState(1)
   const filasPorPagina = 10
+  const [imagenesListas, setImagenesListas] = useState(false)
+  const [primeraCarga, setPrimeraCarga] = useState(true)
 
   useEffect(() => {
     cargarCotizaciones()
@@ -816,6 +830,27 @@ export default function Cotizaciones() {
   }, [items, pagina])
 
   useEffect(() => {
+    if (cargando) return
+    let cancelado = false
+    setImagenesListas(false)
+
+    const urls = pedidosPagina
+      .map((c) => urlImagenCotizacion(c.thumb_url || c.imagen_thumb))
+      .filter(Boolean)
+
+    Promise.race([
+      precargarImagenes(urls),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]).then(() => {
+      if (!cancelado) {
+        setImagenesListas(true)
+        setPrimeraCarga(false)
+      }
+    })
+    return () => { cancelado = true }
+  }, [pedidosPagina, cargando])
+
+  useEffect(() => {
     if (pagina > totalPaginas) setPagina(totalPaginas)
   }, [totalPaginas, pagina])
 
@@ -833,137 +868,137 @@ export default function Cotizaciones() {
         <p style={{ color: 'var(--text-on-bg)' }}>No hay cotizaciones todavía.</p>
       ) : (
         <>
-          <div className="admin-table-wrap">
-          <table className="admin-table admin-table--cotizaciones" style={{ textAlign: 'center' }}>
-            <thead>
-              <tr style={{ color: 'var(--text-on-bg)', textAlign: 'center', fontSize: 11, textTransform: 'uppercase' }}>
-                <th style={{ padding: '0 10px 12px' }}>Foto</th>
-                <th style={{ padding: '0 10px 12px' }}>Cotización</th>
-                <th style={{ padding: '0 10px 12px' }}>Fecha/Hora</th>
-                <th style={{ padding: '0 10px 12px' }}>Cliente</th>
-                <th style={{ padding: '0 10px 12px' }}>Correo</th>
-                <th style={{ padding: '0 10px 12px' }}>Material</th>
-                <th style={{ padding: '0 10px 12px' }}>Precio sugerido</th>
-                <th style={{ padding: '0 10px 12px' }}>Detalle</th>
-                <th style={{ padding: '0 10px 12px' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cargando ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
-                    {Array.from({ length: 9 }).map((__, j) => (
-                      <td key={j} style={{ padding: '13px 10px' }}>
-                        <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 0 ? 36 : `${50 + (j * 9) % 35}%`, margin: '0 auto' }} />
+          <div className="admin-table-wrap" style={{ opacity: imagenesListas ? 1 : 0.5, transition: 'opacity .2s' }}>
+            <table className="admin-table admin-table--cotizaciones" style={{ textAlign: 'center' }}>
+              <thead>
+                <tr style={{ color: 'var(--text-on-bg)', textAlign: 'center', fontSize: 11, textTransform: 'uppercase' }}>
+                  <th style={{ padding: '0 10px 12px' }}>Foto</th>
+                  <th style={{ padding: '0 10px 12px' }}>Cotización</th>
+                  <th style={{ padding: '0 10px 12px' }}>Fecha/Hora</th>
+                  <th style={{ padding: '0 10px 12px' }}>Cliente</th>
+                  <th style={{ padding: '0 10px 12px' }}>Correo</th>
+                  <th style={{ padding: '0 10px 12px' }}>Material</th>
+                  <th style={{ padding: '0 10px 12px' }}>Precio sugerido</th>
+                  <th style={{ padding: '0 10px 12px' }}>Detalle</th>
+                  <th style={{ padding: '0 10px 12px' }}>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cargando || (primeraCarga && items.length > 0 && !imagenesListas) ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <tr key={`sk-${i}`} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      {Array.from({ length: 9 }).map((__, j) => (
+                        <td key={j} style={{ padding: '13px 10px' }}>
+                          <span className="db-skel" style={{ display: 'block', height: 12, borderRadius: 6, width: j === 0 ? 36 : `${50 + (j * 9) % 35}%`, margin: '0 auto' }} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                ) : pedidosPagina.map((c) => {
+                  const fecha = formatearFecha(c.creado_en)
+                  const estilo = estilosEstado[c.estado] || estilosEstado.pendiente
+                  return (
+                    <tr key={c.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
+                      <td style={{ padding: '8px 10px' }}>
+                        <ThumbCotizacionLista src={c.thumb_url || c.imagen_thumb} nombre={c.nombre} />
                       </td>
-                    ))}
-                  </tr>
-                ))
-              ) : pedidosPagina.map((c) => {
-                const fecha = formatearFecha(c.creado_en)
-                const estilo = estilosEstado[c.estado] || estilosEstado.pendiente
-                return (
-                  <tr key={c.id} style={{ borderTop: '1px solid var(--surface-3)' }}>
-                    <td style={{ padding: '8px 10px' }}>
-                      <ThumbCotizacionLista src={c.thumb_url || c.imagen_thumb} nombre={c.nombre} />
-                    </td>
-                    <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)', fontSize: 11 }}>
-                      {c.id.slice(0, 8)}
-                    </td>
-                    <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{fecha}</td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      <div style={{ color: 'var(--text-on-bg)' }}>{c.nombre}</div>
-                    </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      <div style={{ fontSize: 12, color: 'var(--text-on-bg)' }}>{c.email}</div>
-                    </td>
-                    <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{c.material}</td>
-                    <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
-                      {c.precio_estimado_ia ? `$${formatearPrecio(c.precio_estimado_ia)}` : <span style={{ color: 'var(--text-on-bg)' }}>—</span>}
-                    </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      <span style={{ cursor: 'pointer', display: 'inline-flex', color: 'var(--text-on-bg)' }} onClick={() => setDetalle(c)} title="Ver detalle">
-                        <Eye size={14} />
-                      </span>
-                    </td>
-                    <td style={{ padding: '13px 10px', textAlign: 'center' }}>
-                      <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600, ...estilo }}>
-                        {ETIQUETAS_ESTADO[c.estado]}
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)', fontSize: 11 }}>
+                        {c.id.slice(0, 8)}
+                      </td>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{fecha}</td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        <div style={{ color: 'var(--text-on-bg)' }}>{c.nombre}</div>
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-on-bg)' }}>{c.email}</div>
+                      </td>
+                      <td style={{ padding: '13px 10px', color: 'var(--text-on-bg)' }}>{c.material}</td>
+                      <td style={{ padding: '13px 10px', fontFamily: 'var(--font-mono)', color: 'var(--text-on-bg)' }}>
+                        {c.precio_estimado_ia ? `$${formatearPrecio(c.precio_estimado_ia)}` : <span style={{ color: 'var(--text-on-bg)' }}>—</span>}
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        <span style={{ cursor: 'pointer', display: 'inline-flex', color: 'var(--text-on-bg)' }} onClick={() => setDetalle(c)} title="Ver detalle">
+                          <Eye size={14} />
+                        </span>
+                      </td>
+                      <td style={{ padding: '13px 10px', textAlign: 'center' }}>
+                        <span style={{ display: 'inline-block', padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 600, ...estilo }}>
+                          {ETIQUETAS_ESTADO[c.estado]}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
 
-          {!cargando && items.length > 0 && (
-          <div
-            style={{
-              position: 'sticky',
-              bottom: 0,
-              zIndex: 10,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              marginTop: 'auto',
-              gap: 8,
-              padding: '20px 16px 12px',
-              background: 'var(--bg)',
-              borderTop: '1px solid var(--surface-3)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-on-bg)' }}>
-              <button
-                onClick={() => setPagina(p => Math.max(1, p - 1))}
-                disabled={pagina === 1}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 30,
-                  height: 30,
-                  borderRadius: 8,
-                  border: '1px solid var(--surface-3)',
-                  background: 'transparent',
-                  color: 'var(--text-on-bg)',
-                  cursor: pagina === 1 ? 'not-allowed' : 'pointer',
-                  opacity: pagina === 1 ? 0.4 : 1,
-                }}
-                aria-label="Página anterior"
-              >
-                <ChevronLeft size={15} />
-              </button>
+          {!cargando && !(primeraCarga && !imagenesListas) && items.length > 0 && (
+            <div
+              style={{
+                position: 'sticky',
+                bottom: 0,
+                zIndex: 10,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                marginTop: 'auto',
+                gap: 8,
+                padding: '20px 16px 12px',
+                background: 'var(--bg)',
+                borderTop: '1px solid var(--surface-3)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-on-bg)' }}>
+                <button
+                  onClick={() => setPagina(p => Math.max(1, p - 1))}
+                  disabled={pagina === 1}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 30,
+                    height: 30,
+                    borderRadius: 8,
+                    border: '1px solid var(--surface-3)',
+                    background: 'transparent',
+                    color: 'var(--text-on-bg)',
+                    cursor: pagina === 1 ? 'not-allowed' : 'pointer',
+                    opacity: pagina === 1 ? 0.4 : 1,
+                  }}
+                  aria-label="Página anterior"
+                >
+                  <ChevronLeft size={15} />
+                </button>
 
-              <span style={{ padding: '0 8px', fontFamily: 'var(--font-mono)' }}>{pagina} / {totalPaginas}</span>
+                <span style={{ padding: '0 8px', fontFamily: 'var(--font-mono)' }}>{pagina} / {totalPaginas}</span>
 
-              <button
-                onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))}
-                disabled={pagina === totalPaginas}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 30,
-                  height: 30,
-                  borderRadius: 8,
-                  border: '1px solid var(--surface-3)',
-                  background: 'transparent',
-                  color: 'var(--text-on-bg)',
-                  cursor: pagina === totalPaginas ? 'not-allowed' : 'pointer',
-                  opacity: pagina === totalPaginas ? 0.4 : 1,
-                }}
-                aria-label="Página siguiente"
-              >
-                <ChevronRight size={15} />
-              </button>
+                <button
+                  onClick={() => setPagina(p => Math.min(totalPaginas, p + 1))}
+                  disabled={pagina === totalPaginas}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 30,
+                    height: 30,
+                    borderRadius: 8,
+                    border: '1px solid var(--surface-3)',
+                    background: 'transparent',
+                    color: 'var(--text-on-bg)',
+                    cursor: pagina === totalPaginas ? 'not-allowed' : 'pointer',
+                    opacity: pagina === totalPaginas ? 0.4 : 1,
+                  }}
+                  aria-label="Página siguiente"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              </div>
+
+              <span style={{ fontSize: 11, color: 'var(--text-on-bg)' }}>
+                Mostrando {(pagina - 1) * filasPorPagina + 1} - {Math.min(pagina * filasPorPagina, items.length)} de {items.length}
+              </span>
             </div>
-
-            <span style={{ fontSize: 11, color: 'var(--text-on-bg)' }}>
-              Mostrando {(pagina - 1) * filasPorPagina + 1} - {Math.min(pagina * filasPorPagina, items.length)} de {items.length}
-            </span>
-          </div>
           )}
         </>
       )}

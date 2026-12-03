@@ -193,6 +193,19 @@ function formatoTelefono(t) {
   return m ? `+56 9 ${m[1]} ${m[2]}` : (t || '');
 }
 
+function precargarImagenes(urls) {
+  return Promise.all(
+    urls.map(
+      (url) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = img.onerror = resolve;
+          img.src = url;
+        })
+    )
+  );
+}
+
 function LineaEstado({ estado, entrega, tieneSeguimiento }) {
   if (estado === 'cancelado') return null;
 
@@ -317,6 +330,23 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
       : []),
   ].filter(Boolean);
 
+  const [imagenesListas, setImagenesListas] = useState(false);
+
+  useEffect(() => {
+    let cancelado = false;
+    const urls = itemsPedido
+      .map((i) => (i.imagen ? urlMedia(i.imagen) : null))
+      .filter(Boolean);
+
+    Promise.race([
+      precargarImagenes(urls),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]).then(() => {
+      if (!cancelado) setImagenesListas(true);
+    });
+    return () => { cancelado = true; };
+  }, [pedido.id]);
+
   async function cancelarPedido() {
     setErrorCancelacion(null);
     try {
@@ -368,6 +398,7 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
         onClick={(e) => e.stopPropagation()}
       >
         <style>{`
+          @keyframes pedidos-spin { to { transform: rotate(360deg); } }
           .modal-scroll::-webkit-scrollbar { width: 6px; }
           .modal-scroll::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
           .modal-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
@@ -447,47 +478,58 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
 
             {/* Productos */}
             <div style={{ borderTop: `1px solid ${LINEA}` }}>
-              {itemsPedido.map((item, i) => (
-                <div
-                  key={`${item.producto_id}-${item.color || ''}-${i}`}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
-                    borderBottom: `1px solid ${LINEA}`,
-                  }}
-                >
-                  <div style={{
-                    width: 56, height: 56, borderRadius: 10, background: '#FFFFFF', flexShrink: 0,
-                    overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    {item.imagen ? (
-                      <img
-                        src={urlMedia(item.imagen)}
-                        alt={item.nombre || 'Producto'}
-                        loading="lazy" decoding="async" width="56" height="56"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      <Package size={24} color="#8A94A3" />
-                    )}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
-                      {item.nombre || 'Producto'}
-                    </div>
-                    <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
-                      {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
-                      {formatoPesos(item.precio_unitario * item.cantidad)}
-                    </div>
-                    <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
-                      {formatoPesos(item.precio_unitario)} c/u
-                    </div>
-                  </div>
+              {!imagenesListas ? (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '32px 0', minHeight: itemsPedido.length * 60 }}>
+                  <RefreshCw
+                    size={28}
+                    color="var(--accent, #FA7F19)"
+                    strokeWidth={2.5}
+                    style={{ animation: 'pedidos-spin 1s linear infinite' }}
+                  />
                 </div>
-              ))}
+              ) : (
+                itemsPedido.map((item, i) => (
+                  <div
+                    key={`${item.producto_id}-${item.color || ''}-${i}`}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
+                      borderBottom: `1px solid ${LINEA}`,
+                    }}
+                  >
+                    <div style={{
+                      width: 56, height: 56, borderRadius: 10, background: '#FFFFFF', flexShrink: 0,
+                      overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      {item.imagen ? (
+                        <img
+                          src={urlMedia(item.imagen)}
+                          alt={item.nombre || 'Producto'}
+                          loading="eager" decoding="async" width="56" height="56"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <Package size={24} color="#8A94A3" />
+                      )}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
+                        {item.nombre || 'Producto'}
+                      </div>
+                      <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
+                        {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
+                        {formatoPesos(item.precio_unitario * item.cantidad)}
+                      </div>
+                      <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
+                        {formatoPesos(item.precio_unitario)} c/u
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
             {/* Totales */}
@@ -904,6 +946,14 @@ export default function Pedidos() {
     const inicio = (pagina - 1) * filasPorPagina;
     return pedidosFiltrados.slice(inicio, inicio + filasPorPagina);
   }, [pedidosFiltrados, pagina, filasPorPagina]);
+
+  useEffect(() => {
+    const urls = pedidosPagina
+      .flatMap((p) => p.items || [])
+      .map((i) => (i.imagen ? urlMedia(i.imagen) : null))
+      .filter(Boolean);
+    precargarImagenes(urls);
+  }, [pedidosPagina]);
 
 
   async function registrarCodigo(pedido, codigo, transportista) {

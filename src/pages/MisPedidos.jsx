@@ -190,7 +190,7 @@ function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMen
   useEffect(() => {
     let cancelado = false;
     const urls = itemsPedido
-      .map((i) => (i.imagen ? urlMedia(i.imangen) : null))
+      .map((i) => (i.imagen ? urlMedia(i.imagen) : null))
       .filter(Boolean);
 
     Promise.race([
@@ -263,6 +263,7 @@ function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMen
         onClick={(e) => e.stopPropagation()}
       >
           <style>{`
+          @keyframes pedidos-spin { to { transform: rotate(360deg); } }
           .modal-scroll::-webkit-scrollbar { width: 6px; }
           .modal-scroll::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
           .modal-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
@@ -372,47 +373,47 @@ function DetalleModal({ pedido, onClose, onPagar, procesando, onCancelado, onMen
                   </div>
                 ) : (
                   itemsPedido.map((item, i) => (
-                      <div
-                        key={`${item.producto_id}-${item.color || ''}-${i}`}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
-                          borderBottom: `1px solid ${LINEA}`,
-                        }}
-                      >
-                        <div style={{
-                          width: 56, height: 56, borderRadius: 10, background: 'var(--input-bg)', flexShrink: 0,
-                          overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}>
-                          {item.imagen ? (
-                            <img
-                              src={urlMedia(item.imagen)}
-                              alt={item.nombre || 'Producto'}
-                              loading="lazy" decoding="async" width="56" height="56"
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                          ) : (
-                            <Package size={24} color="#8A94A3" />
-                          )}
+                    <div
+                      key={`${item.producto_id}-${item.color || ''}-${i}`}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0',
+                        borderBottom: `1px solid ${LINEA}`,
+                      }}
+                    >
+                      <div style={{
+                        width: 56, height: 56, borderRadius: 10, background: 'var(--input-bg)', flexShrink: 0,
+                        overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        {item.imagen ? (
+                          <img
+                            src={urlMedia(item.imagen)}
+                            alt={item.nombre || 'Producto'}
+                            loading="eager" decoding="async" width="56" height="56"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <Package size={24} color="#8A94A3" />
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
+                          {item.nombre || 'Producto'}
                         </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO }}>
-                            {item.nombre || 'Producto'}
-                          </div>
-                          <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
-                            {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
-                          </div>
-                        </div>
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
-                            {formatoPesos(item.precio_unitario * item.cantidad)}
-                          </div>
-                          <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
-                            {formatoPesos(item.precio_unitario)} c/u
-                          </div>
+                        <div style={{ fontSize: 13, color: COLOR_APAGADO }}>
+                          {[item.color, `${item.cantidad} ${item.cantidad === 1 ? 'unidad' : 'unidades'}`].filter(Boolean).join(' · ')}
                         </div>
                       </div>
-                    ))
-                  )}
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: COLOR_TEXTO, whiteSpace: 'nowrap' }}>
+                          {formatoPesos(item.precio_unitario * item.cantidad)}
+                        </div>
+                        <div style={{ fontSize: 12, color: COLOR_APAGADO, whiteSpace: 'nowrap' }}>
+                          {formatoPesos(item.precio_unitario)} c/u
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
 
               {/* Totales */}
@@ -789,6 +790,14 @@ export default function MisPedidos() {
     return pedidos.slice(inicio, inicio + filasPorPagina);
   }, [pedidos, pagina, filasPorPagina]);
 
+  useEffect(() => {
+    const urls = pedidosPagina
+      .flatMap((p) => p.items || [])
+      .map((i) => (i.imagen ? urlMedia(i.imagen) : null))
+      .filter(Boolean);
+    precargarImagenes(urls);
+  }, [pedidosPagina]);
+
   if (!isLoggedIn && !cargandoAuth) {
     return <Navigate to="/" replace />;
   }
@@ -797,10 +806,10 @@ export default function MisPedidos() {
     return (
       <div className="wrap cot-pagina pagina-loader">
         <style>{`
-  @keyframes pedidos-spin { to { transform: rotate(360deg); } }
-  .modal-scroll::-webkit-scrollbar { width: 6px; }
-  ...resto igual...
-`}</style>
+        @keyframes pedidos-spin {
+        to { transform: rotate(360deg); }
+        }
+        `}</style>
 
         <RefreshCw
           size={38}
