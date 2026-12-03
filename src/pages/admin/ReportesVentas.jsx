@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { ventasApi } from '../../services/ventas.js';
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js';
+import { useToast } from '../../context/ToastContext.jsx';
 import { mediaPath } from '../../utils/media.js';
 import { adminCache } from '../../utils/adminCache.js';
 
@@ -205,8 +206,8 @@ export default function ReporteVentas() {
   const cache = adminCache.get('reportes-ventas')
   const [reportes, setReportes] = useState(cache || []);
   const [cargando, setCargando] = useState(!cache);
-  const [mensaje, setMensaje] = useState(null);
   const [detalle, setDetalle] = useState(null);
+  const mostrarToast = useToast();
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [filasPorPagina, setFilasPorPagina] = useState(6);
@@ -223,7 +224,7 @@ export default function ReporteVentas() {
           adminCache.set('reportes-ventas', lista);
         }
       } catch (err) {
-        if (activo && !adminCache.has('reportes-ventas')) setMensaje({ tipo: 'error', texto: err.message });
+        if (activo && !adminCache.has('reportes-ventas')) mostrarToast(err.message, 'error');
       } finally {
         if (activo) setCargando(false);
       }
@@ -252,7 +253,7 @@ export default function ReporteVentas() {
     calcularFilas();
     window.addEventListener('resize', calcularFilas);
     return () => window.removeEventListener('resize', calcularFilas);
-  }, [cargando, reportes.length, mensaje]);
+  }, [cargando, reportes.length]);
 
   const totalPaginas = Math.max(1, Math.ceil(reportes.length / filasPorPagina));
 
@@ -280,7 +281,6 @@ export default function ReporteVentas() {
 
     setDetalle(normalizarReporte(reporte));
     setCargandoDetalle(true);
-    setMensaje(null);
     try {
       const res = await ventasApi.detalleReporte(reporte.id);
       const completo = normalizarReporte(res.reporte || res);
@@ -289,7 +289,7 @@ export default function ReporteVentas() {
     } catch (err) {
       if (abiertoId.current === reporte.id) {
         setDetalle(null);
-        setMensaje({ tipo: 'error', texto: err.message });
+        mostrarToast(err.message, 'error');
       }
     } finally {
       if (abiertoId.current === reporte.id) setCargandoDetalle(false);
@@ -307,12 +307,6 @@ export default function ReporteVentas() {
       <div className="admin-page-header">
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text-on-bg)' }}>Reporte de Ventas</h1>
       </div>
-
-      {mensaje && (
-        <p style={{ color: mensaje.tipo === 'ok' ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)', margin: '0 0 16px', fontSize: 13 }}>
-          {mensaje.texto}
-        </p>
-      )}
 
       {!cargando && reportes.length === 0 ? (
         <p style={{ color: 'var(--text-on-bg)' }}>Aún no hay reportes guardados.</p>

@@ -4,6 +4,7 @@ import { useProductos } from '../../context/ProductContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ventasApi } from '../../services/ventas.js';
 import SelectOpciones from '../../components/SelectOpciones.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { mediaPath } from '../../utils/media.js';
 import PageLoader from '../../components/PageLoader.jsx';
 
@@ -38,8 +39,8 @@ export default function RegistrarVentaLocal() {
   const [cargando, setCargando] = useState(true);
   const [abriendo, setAbriendo] = useState(false);
   const [registrando, setRegistrando] = useState(false);
-  const [mensaje, setMensaje] = useState(null);
   const [lugar, setLugar] = useState('');
+  const mostrarToast = useToast();
   const [categoriaActual, setCategoriaActual] = useState('');
   const [productoActual, setProductoActual] = useState('');
   const [cantidad, setCantidad] = useState(1);
@@ -63,7 +64,7 @@ export default function RegistrarVentaLocal() {
           setVentasDia(res.ventas || []);
         }
       } catch (err) {
-        if (activo) setMensaje({ tipo: 'error', texto: err.message });
+        if (activo) mostrarToast(err.message, 'error');
       } finally {
         if (activo) setCargando(false);
       }
@@ -72,9 +73,8 @@ export default function RegistrarVentaLocal() {
   }, []);
 
   async function abrirSesion() {
-    setMensaje(null);
     if (!lugar.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Indica el lugar de la venta.' });
+      mostrarToast('Indica el lugar de la venta.', 'error');
       return;
     }
     setAbriendo(true);
@@ -86,28 +86,27 @@ export default function RegistrarVentaLocal() {
       setVentasDia([]);
       setLugar('');
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     } finally {
       setAbriendo(false);
     }
   }
 
   function agregarAlTicket() {
-    setMensaje(null);
     const producto = productos.find(p => p.id === productoActual);
     if (!producto) {
-      setMensaje({ tipo: 'error', texto: 'Elige un producto.' });
+      mostrarToast('Elige un producto.', 'error');
       return;
     }
     const cant = Number(cantidad);
     if (!cant || cant < 1 || cant > producto.stock) {
-      setMensaje({ tipo: 'error', texto: `La cantidad debe estar entre 1 y ${producto.stock}.` });
+      mostrarToast(`La cantidad debe estar entre 1 y ${producto.stock}.`, 'error');
       return;
     }
     const existente = ticket.find(t => t.producto_id === producto.id);
     if (existente) {
       if (existente.cantidad + cant > producto.stock) {
-        setMensaje({ tipo: 'error', texto: `El stock disponible es ${producto.stock}.` });
+        mostrarToast(`El stock disponible es ${producto.stock}.`, 'error');
         return;
       }
       setTicket(ticket.map(t => t.producto_id === producto.id ? { ...t, cantidad: t.cantidad + cant } : t));
@@ -128,13 +127,12 @@ export default function RegistrarVentaLocal() {
   }
 
   async function registrarVenta() {
-    setMensaje(null);
     if (!medioPago) {
-      setMensaje({ tipo: 'error', texto: 'Elige el medio de pago.' });
+      mostrarToast('Elige el medio de pago.', 'error');
       return;
     }
     if (ticket.length === 0) {
-      setMensaje({ tipo: 'error', texto: 'Agrega al menos un producto al carrito.' });
+      mostrarToast('Agrega al menos un producto al carrito.', 'error');
       return;
     }
     setRegistrando(true);
@@ -156,9 +154,9 @@ export default function RegistrarVentaLocal() {
       setProductoActual('');
       setCantidad(1);
       setMedioPago('');
-      setMensaje({ tipo: 'ok', texto: 'Venta registrada.' });
+      mostrarToast('Venta registrada.', 'exito');
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     } finally {
       setRegistrando(false);
     }
@@ -166,7 +164,6 @@ export default function RegistrarVentaLocal() {
 
   async function confirmarCierre() {
     setCerrandoSesion(true);
-    setMensaje(null);
     try {
       await ventasApi.cerrarSesion(sesion.id);
       setSesion(null);
@@ -177,9 +174,9 @@ export default function RegistrarVentaLocal() {
       setCantidad(1);
       setMedioPago('');
       setMostrarCierre(false);
-      setMensaje({ tipo: 'ok', texto: 'Sesión de venta cerrada correctamente.' });
+      mostrarToast('Sesión de venta cerrada correctamente.', 'exito');
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
       setMostrarCierre(false);
     } finally {
       setCerrandoSesion(false);
@@ -197,10 +194,6 @@ export default function RegistrarVentaLocal() {
     .filter(v => (v.medio_pago || '').toLowerCase() === 'tuu')
     .reduce((s, v) => s + totalVenta(v), 0);
   const totalGeneral = ventasDia.reduce((s, v) => s + totalVenta(v), 0);
-
-  const Mensaje = () => mensaje && (
-    <p className={`rv-msg ${mensaje.tipo === 'ok' ? 'ok' : 'error'}`} role="status">{mensaje.texto}</p>
-  );
 
   /* ───────── Cargando sesión ───────── */
   if (cargando) {
@@ -228,7 +221,6 @@ export default function RegistrarVentaLocal() {
               <h1 className="rv-title">Registrar venta</h1>
             </div>
           </header>
-          <Mensaje />
           <div className="rv-card rv-card-estrecho">
             <h2 className="rv-h2">Iniciar sesión de venta</h2>
             <label className="rv-lbl" htmlFor="rv-lugar">Lugar de la venta</label>
@@ -281,8 +273,6 @@ export default function RegistrarVentaLocal() {
             <button className="rv-danger" onClick={() => setMostrarCierre(true)}>Cerrar ventas</button>
           </div>
         </header>
-
-        <Mensaje />
 
         <section className="rv-grid">
           {/* Nueva venta */}

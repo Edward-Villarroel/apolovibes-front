@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
 
 const ToastContext = createContext(null)
 
@@ -20,6 +20,7 @@ function ToastItem({ toast, onQuitar }) {
       onAnimationEnd={() => saliendo && onQuitar(toast.id)}
     >
       {toast.tipo === 'exito' && <CheckCircle2 size={18} className="toast-icono" />}
+      {toast.tipo === 'error' && <AlertCircle size={18} className="toast-icono" style={{ color: 'var(--red, #ef4444)' }} />}
       <span className="toast-mensaje">{toast.mensaje}</span>
     </div>
   )

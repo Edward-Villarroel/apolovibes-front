@@ -4,6 +4,7 @@ import { Plus, Trash2, Tag, Copy, Check, Search } from 'lucide-react'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
 import { mediaPath } from '../../utils/media.js'
 import { adminCache } from '../../utils/adminCache.js'
+import { useToast } from '../../context/ToastContext.jsx'
 
 const TIPOS = [
   { valor: 'porcentaje', etiqueta: 'Porcentaje' },
@@ -46,10 +47,9 @@ export default function CuponesAdmin() {
   const cache = adminCache.get('cupones')
   const [cupones, setCupones] = useState(cache || [])
   const [loading, setLoading] = useState(!cache)
-  const [error, setError] = useState('')
   const [eliminando, setEliminando] = useState(null)
-  const [errorEliminar, setErrorEliminar] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const mostrarToast = useToast()
   const [form, setForm] = useState(FORM_INICIAL)
   const [filtro, setFiltro] = useState('todos')
   const [busqueda, setBusqueda] = useState('')
@@ -63,7 +63,7 @@ export default function CuponesAdmin() {
       adminCache.set('cupones', lista)
       setCupones(lista)
     } catch (e) {
-      if (!adminCache.has('cupones')) setError(e.message || 'Error al cargar cupones')
+      if (!adminCache.has('cupones')) mostrarToast(e.message || 'Error al cargar cupones', 'error')
     } finally {
       setLoading(false)
     }
@@ -75,7 +75,6 @@ export default function CuponesAdmin() {
 
   async function crear(e) {
     e.preventDefault()
-    setError('')
     setGuardando(true)
     try {
       await api.post('/admin/cupones', {
@@ -87,8 +86,9 @@ export default function CuponesAdmin() {
       })
       setForm(FORM_INICIAL)
       await cargar()
+      mostrarToast('Cupón creado.', 'exito')
     } catch (e) {
-      setError(e.response?.data?.error || e.message || 'Error al crear cupón')
+      mostrarToast(e.response?.data?.error || e.message || 'Error al crear cupón', 'error')
     } finally {
       setGuardando(false)
     }
@@ -103,10 +103,10 @@ export default function CuponesAdmin() {
         adminCache.set('cupones', next)
         return next
       })
-      setErrorEliminar('')
+      mostrarToast('Cupón eliminado.', 'exito')
       setEliminando(null)
     } catch (e) {
-      setErrorEliminar(e.response?.data?.error || e.message || 'Error al eliminar')
+      mostrarToast(e.response?.data?.error || e.message || 'Error al eliminar', 'error')
       setEliminando(null)
     }
   }
@@ -251,7 +251,6 @@ export default function CuponesAdmin() {
               <Plus size={16} /> {guardando ? 'Guardando...' : 'Crear cupón'}
             </button>
           </div>
-          {error && <p style={{ color: '#ef4444', fontSize: 13, marginTop: 10 }}>{error}</p>}
         </form>
 
         <div className="cup-card">
@@ -282,10 +281,6 @@ export default function CuponesAdmin() {
               />
             </div>
           </div>
-
-          {errorEliminar && (
-            <p style={{ margin: 0, padding: '0 20px 12px', color: 'var(--red)', fontSize: 13 }}>{errorEliminar}</p>
-          )}
 
           <div className="cup-tabla-wrap">
             <table className="cup-tabla">

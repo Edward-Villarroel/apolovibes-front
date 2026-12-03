@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, ChevronLeft, ChevronRight, Eye, EyeOff, FileText, KeyRound, Mail, Plus, RefreshCw, Search, ShoppingBag, Trash2, User, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, EyeOff, FileText, KeyRound, Mail, Plus, RefreshCw, Search, ShoppingBag, Trash2, User, Users } from 'lucide-react'
 import { usuariosApi } from '../../services/usuarios.js'
 import ConfirmModal from '../../components/ConfirmModal.jsx'
 import SelectOpciones from '../../components/SelectOpciones.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
+import { useToast } from '../../context/ToastContext.jsx'
 import { mediaPath } from '../../utils/media.js'
 import { adminCache } from '../../utils/adminCache.js'
 
@@ -454,7 +455,6 @@ export default function Usuarios() {
   const cacheUsuarios = adminCache.get('usuarios')
   const [usuarios, setUsuarios] = useState(cacheUsuarios || [])
   const [cargando, setCargando] = useState(!cacheUsuarios)
-  const [error, setError] = useState(null)
   const [busqueda, setBusqueda] = useState('')
   const [filtroRol, setFiltroRol] = useState('todos')
   const [filtroCuenta, setFiltroCuenta] = useState('empresa')
@@ -463,8 +463,8 @@ export default function Usuarios() {
   const [filasPorPagina, setFilasPorPagina] = useState(6)
   const [modalAbierto, setModalAbierto] = useState(false)
   const [guardando, setGuardando] = useState(false)
-  const [errorAlta, setErrorAlta] = useState(null)
   const [usuarioEliminar, setUsuarioEliminar] = useState(null)
+  const mostrarToast = useToast()
   const [eliminando, setEliminando] = useState(false)
 
   const { user: usuarioActual } = useAuth()
@@ -473,7 +473,6 @@ export default function Usuarios() {
   useEffect(() => {
     let vigente = true
     if (!adminCache.has('usuarios')) setCargando(true)
-    setError(null)
     usuariosApi.listar()
       .then(res => {
         if (!vigente) return
@@ -483,7 +482,7 @@ export default function Usuarios() {
       })
       .catch(err => {
         if (!vigente) return
-        if (!adminCache.has('usuarios')) setError(err.message)
+        if (!adminCache.has('usuarios')) mostrarToast(err.message, 'error')
       })
       .finally(() => {
         if (vigente) setCargando(false)
@@ -546,13 +545,13 @@ export default function Usuarios() {
 
   async function guardarUsuario(form) {
     setGuardando(true)
-    setErrorAlta(null)
     try {
       await usuariosApi.crear(form)
       setModalAbierto(false)
       refrescar()
+      mostrarToast('Usuario creado.', 'exito')
     } catch (err) {
-      setErrorAlta(err.message)
+      mostrarToast(err.message, 'error')
     } finally {
       setGuardando(false)
     }
@@ -565,8 +564,9 @@ export default function Usuarios() {
       await usuariosApi.eliminar(usuarioEliminar.id)
       setUsuarioEliminar(null)
       refrescar()
+      mostrarToast('Usuario eliminado.', 'exito')
     } catch (err) {
-      setErrorAlta(err.message)
+      mostrarToast(err.message, 'error')
     } finally {
       setEliminando(false)
     }
@@ -576,8 +576,9 @@ export default function Usuarios() {
     try {
       await usuariosApi.cambiarEstado(u.id, !u.activo)
       refrescar()
+      mostrarToast('Estado actualizado.', 'exito')
     } catch (err) {
-      setErrorAlta(err.message)
+      mostrarToast(err.message, 'error')
     }
   }
 
@@ -585,8 +586,9 @@ export default function Usuarios() {
     try {
       await usuariosApi.cambiarRol(u.id, rol)
       refrescar()
+      mostrarToast('Rol actualizado.', 'exito')
     } catch (err) {
-      setErrorAlta(err.message)
+      mostrarToast(err.message, 'error')
     }
   }
 
@@ -683,24 +685,7 @@ export default function Usuarios() {
         </TarjetaResumen>
       </div>
 
-      {error ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--red, #ef4444)', fontSize: 13, flexWrap: 'wrap' }}>
-          <AlertTriangle size={16} />
-          No se pudo cargar el listado de usuarios: {error}
-          <button
-            type="button"
-            onClick={() => setRecarga(n => n + 1)}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px',
-              borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface-3)',
-              color: 'var(--text-on-bg)', fontSize: 12.5, cursor: 'pointer',
-            }}
-          >
-            <RefreshCw size={13} />
-            Reintentar
-          </button>
-        </div>
-      ) : cargando && usuarios.length === 0 ? (
+      {cargando && usuarios.length === 0 ? (
         <div className="admin-table-wrap">
           <table className="admin-table admin-table--usuarios">
             <thead>
@@ -829,7 +814,7 @@ export default function Usuarios() {
                             ) : null}
                             <button
                               type="button"
-                              onClick={() => { setErrorAlta(null); setUsuarioEliminar(u) }}
+                              onClick={() => { setUsuarioEliminar(u) }}
                               title="Eliminar usuario"
                               aria-label="Eliminar usuario"
                               style={{
@@ -903,35 +888,6 @@ export default function Usuarios() {
         </>
       )}
 
-      {errorAlta && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,.49)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 9999, backdropFilter: 'blur(4px)',
-        }} onClick={() => setErrorAlta(null)}>
-          <div style={{
-            background: 'var(--surface)', borderRadius: 16, padding: '32px 28px',
-            width: '100%', maxWidth: 420, boxShadow: '0 20px 60px rgba(0,0,0,.3)', textAlign: 'center',
-          }} onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 10 }}>
-              <AlertTriangle size={32} style={{ color: 'var(--red, #ef4444)' }} />
-            </div>
-            <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>Error</h3>
-            <p style={{ margin: '0 0 22px', fontSize: 13, color: 'var(--text)' }}>{errorAlta}</p>
-            <button
-              type="button"
-              onClick={() => setErrorAlta(null)}
-              style={{
-                width: '100%', padding: '10px 0', borderRadius: 10, border: '1px solid var(--line)',
-                background: 'transparent', color: 'var(--text)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-              }}
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      )}
-
       {usuarioEliminar && (
         <ConfirmModal
           titulo="Eliminar usuario"
@@ -946,10 +902,9 @@ export default function Usuarios() {
 
       <ModalAltaUsuario
         abierto={modalAbierto}
-        onCerrar={() => { setModalAbierto(false); setErrorAlta(null) }}
+        onCerrar={() => setModalAbierto(false)}
         onGuardar={guardarUsuario}
         guardando={guardando}
-        error={errorAlta}
       />
     </>
   )

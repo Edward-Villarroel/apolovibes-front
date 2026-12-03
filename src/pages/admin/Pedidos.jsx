@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { pedidosApi, TRANSPORTISTAS } from '../../services/orders.js';
 import ConfirmModal from '../../components/ConfirmModal.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
 import { mediaPath, urlMedia } from '../../utils/media.js';
 import { useBloqueoScroll } from '../../hooks/useBloqueoScroll.js';
 import { adminCache } from '../../utils/adminCache.js';
@@ -802,8 +803,8 @@ export default function Pedidos() {
   const [cargando, setCargando] = useState(!cache);
   const [pedidos, setPedidos] = useState(cache || []);
   const [error, setError] = useState(null);
-  const [mensaje, setMensaje] = useState(null);
   const [codigoModal, setCodigoModal] = useState(null);
+  const mostrarToast = useToast();
   const [sincronizandoId, setSincronizandoId] = useState(null);
   const [detalle, setDetalle] = useState(null);
   const [entregarPedido, setEntregarPedido] = useState(null);
@@ -814,15 +815,14 @@ export default function Pedidos() {
   const tableRef = useRef(null);
 
   async function marcarListoRetiro(pedido) {
-    setMensaje(null);
     try {
       await pedidosApi.cambiarEstado(pedido.id, 'enviado');
       setListoPedido(null);
-      setMensaje({ tipo: 'ok', texto: `Pedido #${pedido.id.slice(0, 8)} listo para retirar.` });
+      mostrarToast(`Pedido #${pedido.id.slice(0, 8)} listo para retirar.`, 'exito');
       await cargar();
     } catch (err) {
       setListoPedido(null);
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     }
   }
 
@@ -909,46 +909,47 @@ export default function Pedidos() {
   async function registrarCodigo(pedido, codigo, transportista) {
     await pedidosApi.registrarSeguimiento(pedido.id, codigo, transportista);
     setCodigoModal(null);
-    setMensaje({ tipo: 'ok', texto: 'Código de seguimiento guardado.' });
+    mostrarToast('Código de seguimiento guardado.', 'exito');
     await cargar();
   }
 
   async function sincronizar(pedido) {
     setSincronizandoId(pedido.id);
-    setMensaje(null);
     try {
       const data = await pedidosApi.sincronizarSeguimiento(pedido.id);
       const estado = data.codigo_seguimiento
         ? (data.estado_seguimiento || 'Sin datos de Starken')
         : 'Sin código de seguimiento';
-      setMensaje({ tipo: 'ok', texto: `Seguimiento #${data.id.slice(0, 8)}: ${estado}` });
+      mostrarToast(`Seguimiento #${data.id.slice(0, 8)}: ${estado}`, 'exito');
       await cargar();
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     } finally {
       setSincronizandoId(null);
     }
   }
 
   async function marcarEntregado(pedido) {
-    setMensaje(null);
     try {
       await pedidosApi.cambiarEstado(pedido.id, 'entregado');
       setEntregarPedido(null);
-      setMensaje({ tipo: 'ok', texto: `Pedido #${pedido.id.slice(0, 8)} marcado como entregado.` });
+      mostrarToast(`Pedido #${pedido.id.slice(0, 8)} marcado como entregado.`, 'exito');
       await cargar();
     } catch (err) {
       setEntregarPedido(null);
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     }
   }
 
 
   async function cancelarPedido(pedido) {
-    setMensaje(null);
-    await pedidosApi.cambiarEstado(pedido.id, 'cancelado');
-    setMensaje({ tipo: 'ok', texto: `Pedido #${pedido.id.slice(0, 8)} cancelado.` });
-    await cargar();
+    try {
+      await pedidosApi.cambiarEstado(pedido.id, 'cancelado');
+      mostrarToast(`Pedido #${pedido.id.slice(0, 8)} cancelado.`, 'exito');
+      await cargar();
+    } catch (err) {
+      mostrarToast(err.message, 'error');
+    }
   }
 
 
@@ -995,11 +996,6 @@ export default function Pedidos() {
         <p style={{ color: 'var(--text-on-bg)' }}>No hay pedidos que coincidan con «{busqueda}»</p>
       ) : (
         <>
-          {mensaje && (
-            <p style={{ color: mensaje.tipo === 'ok' ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)', margin: '0 0 16px', fontSize: 13 }}>
-              {mensaje.texto}
-            </p>
-          )}
           <div className="admin-table-wrap" ref={tableRef}>
             <table className="admin-table admin-table--pedidos" style={{ textAlign: 'center' }}>
               <thead>

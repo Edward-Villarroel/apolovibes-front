@@ -948,6 +948,14 @@ label {
   flex-shrink: 0;
 }
 
+.toast-exito {
+  border-color: var(--green, #22c55e);
+}
+
+.toast-error {
+  border-color: var(--red, #ef4444);
+}
+
 .toast-salida {
   animation: toast-salida 0.3s ease forwards;
 }

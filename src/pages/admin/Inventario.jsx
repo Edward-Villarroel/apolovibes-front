@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { Pencil, Trash2, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useProductos } from '../../context/ProductContext.jsx';
 import { productoApi } from '../../services/products.js';
+import { useToast } from '../../context/ToastContext.jsx';
 import ModalProducto from '../../components/ModalProducto.jsx';
 import SelectOpciones from '../../components/SelectOpciones.jsx';
 import { mediaPath } from '../../utils/media.js';
@@ -65,8 +66,8 @@ export default function Inventario() {
   const [modal, setModal] = useState(null);
   const [filtroCat, setFiltroCat] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
-  const [mensaje, setMensaje] = useState(null);
   const [pagina, setPagina] = useState(1);
+  const mostrarToast = useToast();
   const [filasPorPagina, setFilasPorPagina] = useState(6);
   const [productoEliminar, setProductoEliminar] = useState(null);
   const tablaRef = useRef(null);
@@ -129,13 +130,12 @@ export default function Inventario() {
   async function eliminarProducto(producto) {
     setProductoEliminar(null);
     setEliminandoId(producto.id);
-    setMensaje(null);
     try {
       await productoApi.eliminar(producto.id);
       eliminarLocal(producto.id);
-      setMensaje({ tipo: 'ok', texto: 'Producto eliminado correctamente.' });
+      mostrarToast('Producto eliminado correctamente.', 'exito');
     } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
+      mostrarToast(err.message, 'error');
     } finally {
       setEliminandoId(null);
     }
@@ -182,11 +182,6 @@ export default function Inventario() {
             </div>
           )}
 
-          {mensaje && (
-            <p style={{ color: mensaje.tipo === 'ok' ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)', margin: '0 0 16px', fontSize: 13 }}>
-              {mensaje.texto}
-            </p>
-          )}
           <div className="admin-table-wrap" ref={tablaRef}>
             <table className="admin-table admin-table--inventario">
               <thead>
@@ -327,8 +322,10 @@ export default function Inventario() {
           onGuardado={(datos) => {
             if (modal === 'nuevo') {
               recargar()
+              mostrarToast('Producto creado.', 'exito')
             } else {
               actualizarLocal(datos)
+              mostrarToast('Producto actualizado.', 'exito')
             }
           }}
         />
