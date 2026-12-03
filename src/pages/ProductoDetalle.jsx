@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useProductos } from '../context/ProductContext.jsx'
 import { useCart } from '../context/CartContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { Minus, Plus, Star } from 'lucide-react'
+import { Minus, Plus, Star, Palette, Check } from 'lucide-react'
 import ProductCarousel from '../components/ProductCarousel.jsx'
 import { productoApi, registrarColores } from '../services/products.js'
 import { listarColores, precargarColores } from '../services/catalogo.js'
@@ -27,6 +27,24 @@ function specsFiltrados(specs, material, tamano, color) {
   })
 }
 
+function FotoColor({ src, size }) {
+  const [lista, setLista] = useState(false)
+  return (
+    <span style={{ position: 'relative', width: size, height: size, borderRadius: '50%', overflow: 'hidden', flexShrink: 0, display: 'block' }}>
+      {!lista && <span className="color-skel" style={{ position: 'absolute', inset: 0 }} />}
+      <img
+        src={src}
+        alt=""
+        loading="eager"
+        decoding="async"
+        onLoad={() => setLista(true)}
+        onError={() => setLista(true)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: lista ? 1 : 0, transition: 'opacity .25s' }}
+      />
+    </span>
+  )
+}
+
 export default function ProductoDetalle() {
   const { id } = useParams()
   const { productos, categorias, cargando } = useProductos()
@@ -40,14 +58,17 @@ export default function ProductoDetalle() {
   const [resenas, setResenas] = useState([])
   const [cargandoResenas, setCargandoResenas] = useState(true)
   const [errorResenas, setErrorResenas] = useState(null)
+  const [cargandoColores, setCargandoColores] = useState(true)
 
   useEffect(() => {
     let vigente = true
     if (!id) {
       setColores([])
       setColorElegido(null)
+      setCargandoColores(false)
       return
     }
+    setCargandoColores(true)
     listarColores(id)
       .then((colores) => {
         if (!vigente) return
@@ -67,6 +88,9 @@ export default function ProductoDetalle() {
         if (!vigente) return
         setColores([])
         setColorElegido(null)
+      })
+      .finally(() => {
+        if (vigente) setCargandoColores(false)
       })
     return () => { vigente = false }
   }, [id])
@@ -104,7 +128,7 @@ export default function ProductoDetalle() {
   )
 
   if (cargando) return <div className="wrap" style={{ padding: 80 }}>Cargando…</div>
-  if (!producto) return <NotFound mostrarCatalogo/>
+  if (!producto) return <NotFound mostrarCatalogo />
 
   const categoria = categorias.find(c => c.id === producto.categoria_id)
   const specsLimpios = specsFiltrados(producto.specs, producto.material, producto.tamano, producto.color)
@@ -137,6 +161,19 @@ export default function ProductoDetalle() {
 
   return (
     <section className="wrap" style={{ paddingTop: '25px', paddingBottom: '80px' }}>
+      <style>{`
+  .color-pills { display: none !important; }
+ @media (min-width: 769px) {
+  .color-card-mobile button { min-height: 60px !important; }
+  .color-card-mobile button > span:first-child { width: 40px !important; height: 40px !important; }
+}
+    .color-skel {
+  background: var(--surface-3);
+  animation: color-pulse 1.2s ease-in-out infinite;
+}
+@keyframes color-pulse { 50% { opacity: .45; } }
+  }
+`}</style>
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -201,7 +238,7 @@ export default function ProductoDetalle() {
           >
             {fotoActual && (
               <img
-                            src={urlMedia(fotoActual)}
+                src={urlMedia(fotoActual)}
                 alt={producto.nombre}
                 style={{
                   width: '100%',
@@ -263,7 +300,7 @@ export default function ProductoDetalle() {
           </div>
 
           {tieneVariantes && (
-            <div style={{ marginTop: 20 }}>
+            <div className="color-pills" style={{ marginTop: 20 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
                 {colores.map(c => {
                   const activo = c.id === colorElegido
@@ -405,6 +442,85 @@ export default function ProductoDetalle() {
             )}
           </div>
           <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 20, marginTop: -25 }}>Precio con IVA incluido</p>
+          {cargandoColores && (
+            <div className="color-card-mobile" style={{ background: 'var(--surface-3)', border: '1px solid var(--line)', borderRadius: 20, padding: '16px 14px', marginBottom: 16 }}>
+              <div className="color-skel" style={{ height: 26, width: 160, borderRadius: 8, margin: '0 4px 14px' }} />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <div className="color-skel" style={{ minHeight: 84, borderRadius: 14 }} />
+                <div className="color-skel" style={{ minHeight: 84, borderRadius: 14 }} />
+              </div>
+            </div>
+          )}
+
+          {!cargandoColores && tieneVariantes && (
+            <div
+              className="color-card-mobile"
+              style={{
+                background: 'var(--surface-3)',
+                border: '1px solid var(--line)',
+                borderRadius: 20,
+                padding: '16px 14px',
+                marginBottom: 16,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 4px 14px' }}>
+                <Palette size={26} color={COLOR_BUTTON} />
+                <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-on-bg)' }}>
+                  Elige un color
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                {colores.map(c => {
+                  const activo = c.id === colorElegido
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setColorElegido(c.id)}
+                      style={{
+                        position: 'relative',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 14,
+                        padding: '12px 10px',
+                        minHeight: 84,
+                        borderRadius: 14,
+                        background: 'var(--bg)',
+                        border: activo ? `2px solid ${COLOR_BUTTON}` : '1px solid var(--line)',
+                        cursor: 'pointer',
+                        color: 'var(--text-on-bg)',
+                        fontSize: 15,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {c.imagen && (
+                        <FotoColor
+                          src={urlMedia(c.imagen_thumb || c.imagen)}
+                          alt=""
+                          loading="eager"
+                          decoding="async"
+                          style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                        />
+                      )}
+                      <span>{c.nombre}</span>
+                      {activo && (
+                        <span style={{
+                          position: 'absolute', top: -8, right: -6,
+                          width: 24, height: 24, borderRadius: '50%',
+                          background: COLOR_BUTTON, color: '#fff',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          <Check size={14} strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--text-dim)', borderRadius: 6, overflow: 'hidden' }}>
@@ -422,7 +538,7 @@ export default function ProductoDetalle() {
                   cursor: 'pointer',
                 }}
               >
-                <Minus size={16} style={{ color: 'var(--text-on-bg)'}} />
+                <Minus size={16} style={{ color: 'var(--text-on-bg)' }} />
               </button>
               <span style={{ width: 32, textAlign: 'center', fontSize: 14, color: 'var(--text-on-bg)' }}>{cantidad}</span>
               <button onClick={() => setCantidad(c => c + 1)}
@@ -448,8 +564,9 @@ export default function ProductoDetalle() {
               onClick={handleAgregar}
               style={{
                 flex: 1,
-                background: bloqueado || faltaElegirColor ? 'var(--surface-2)' : COLOR_BUTTON,
-                color: bloqueado || faltaElegirColor ? 'var(--text-dim)' : '#FFFFFF',
+                background: bloqueado ? 'var(--surface-2)' : COLOR_BUTTON,
+                color: bloqueado ? 'var(--text-dim)' : '#FFFFFF',
+                opacity: faltaElegirColor ? 0.55 : 1,
                 cursor: bloqueado || faltaElegirColor ? 'not-allowed' : agregando ? 'wait' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -466,13 +583,8 @@ export default function ProductoDetalle() {
               )}
               {producto.sinStock
                 ? 'Sin Stock'
-                : faltaElegirColor ? 'Elige un color' : agregando ? 'Agregando...' : 'Agregar al carrito'}
+                : faltaElegirColor ? 'Selecciona un color' : agregando ? 'Agregando...' : 'Agregar al carrito'}
             </button>
-            {faltaElegirColor && (
-              <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-dim)' }}>
-                Selecciona el color para continuar.
-              </p>
-            )}
           </div>
           <div style={{
             marginTop: 16,
