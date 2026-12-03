@@ -39,9 +39,6 @@ const pedirConfirmacionCheckout = (to) => {
   window.dispatchEvent(new CustomEvent('checkout:request-confirm', { detail: { to } }))
 }
 
-/* Botón del menú desplegable de escritorio.
-   data-checkout-ok hace que el interceptor global lo deje pasar:
-   cada botón maneja el checkout por su cuenta (irA / modales). */
 function ItemMenu({ icon: Icono, onClick, children }) {
   return (
     <button
@@ -132,15 +129,12 @@ export default function Navbar() {
     }
   }, [isLoggedIn, mobileOpen])
 
-  /* Interceptor global: dentro del checkout bloquea los links y los botones
-     del header que navegan, y pide confirmación antes de salir. */
   useEffect(() => {
     function interceptarNavegacion(e) {
       const target = e.target
       if (!(target instanceof Element)) return
       if (!estaEnCheckout()) return
 
-      // Links internos
       const enlace = target.closest('a')
       if (enlace) {
         const href = enlace.getAttribute('href')
@@ -183,8 +177,10 @@ export default function Navbar() {
     return () => document.removeEventListener('click', interceptarNavegacion, true)
   }, [])
 
-  /* Navega, o pide confirmación si el checkout está activo.
-     `cerrar` (opcional) cierra el menú que esté abierto. */
+  useEffect(() => {
+    if (authCargando && mobileOpen) setMobileOpen(false)
+  }, [authCargando, mobileOpen])
+
   function irA(path, cerrar) {
     cerrar?.()
     if (estaEnCheckout()) {
@@ -237,8 +233,17 @@ export default function Navbar() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             className="hamburger"
-            onClick={() => setMobileOpen(true)}
+            onClick={() => {
+              if (authCargando) return
+              setMobileOpen(true)
+            }}
             aria-label="Abrir menú"
+            aria-disabled={authCargando}
+            style={{
+              cursor: authCargando ? 'default' : 'pointer',
+              opacity: authCargando ? 0.6 : 1,
+              transition: 'opacity .2s',
+            }}
           >
             <Menu size={24} />
           </button>
@@ -434,8 +439,7 @@ export default function Navbar() {
 
                   <div className="separador-suave" style={{ display: 'flex', flexDirection: 'column', fontSize: 16, color: 'var(--text)' }}></div>
 
-                  {/* 294px = el primer ítem (sin padding superior) + 2 ítems: muestra 3 completos */}
-                  <div style={{ maxHeight: 294, overflowY: 'auto', scrollSnapType: 'y mandatory' }}>
+                  <div style={{ maxHeight: 306, overflowY: 'auto', scrollSnapType: 'y mandatory' }}>
                     {requiereLogin ? (
                       <div style={{ padding: '32px 16px', textAlign: 'center' }}>
                         <img
@@ -488,7 +492,6 @@ export default function Navbar() {
                             display: 'flex',
                             gap: 12,
                             padding: '12px 16px',
-                            paddingTop: index === 0 ? 0 : 12,
                             scrollSnapAlign: 'start',
                             borderBottom: index < items.length - 1 ? '1px solid var(--surface-3)' : 'none',
                           }}
