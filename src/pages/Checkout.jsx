@@ -486,8 +486,8 @@ export default function Checkout() {
         </p>
       </div>
 
-      <div className="checkout-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr .8fr', gap: 48 }}>
-        <form className="checkout-form" noValidate onSubmit={pagar}>
+      <div className="checkout-grid">
+        <form id="form-checkout" className="checkout-form" noValidate onSubmit={pagar}>
           {/* Paso 1: Contacto */}
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, marginBottom: 16, color: 'var(--text-on-bg)' }}>Contacto</h2>
           <Campo
@@ -843,29 +843,6 @@ export default function Checkout() {
               })}
             </div>
           </fieldset>
-
-          {error && (
-            <p role="alert" style={{ color: 'var(--danger, #D8302F)', fontSize: 13, marginBottom: 16 }}>
-              {error}
-            </p>
-          )}
-
-          <button
-            className="btn btn-primary"
-            disabled={!entregaSeleccionada || enviando}
-            type="submit"
-            style={{
-              opacity: entregaSeleccionada ? 1 : 0.5,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              color: 'var(--text)'
-            }}
-          >
-            <span>{enviando ? 'Redirigiendo a' : 'Pagar con'}</span>
-            <img src={mediaPath('tuu.webp')} alt="Tuu" style={{ height: 16, verticalAlign: 'middle' }} />
-          </button>
         </form>
 
         <aside
@@ -1004,6 +981,34 @@ export default function Checkout() {
             ))}
           </div>
         </aside>
+
+        {/* Pago: en móvil queda después del resumen; en escritorio, bajo el formulario */}
+        <div className="checkout-pago">
+          {error && (
+            <p role="alert" style={{ color: 'var(--danger, #D8302F)', fontSize: 13, marginBottom: 16 }}>
+              {error}
+            </p>
+          )}
+
+          <button
+            className="btn btn-primary"
+            disabled={!entregaSeleccionada || enviando}
+            type="submit"
+            form="form-checkout"
+            style={{
+              opacity: entregaSeleccionada ? 1 : 0.5,
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              color: 'var(--text)'
+            }}
+          >
+            <span>{enviando ? 'Redirigiendo a' : 'Pagar con'}</span>
+            <img src={mediaPath('tuu.webp')} alt="Tuu" style={{ height: 16, verticalAlign: 'middle' }} />
+          </button>
+        </div>
       </div>
       {modalAbierto && (
         <LegalModal

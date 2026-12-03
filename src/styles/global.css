@@ -773,12 +773,7 @@ label {
     text-align: center;
   }
 
-  /* Checkout / Carrito stacks */
-  .checkout-grid {
-    grid-template-columns: 1fr !important;
-    gap: 24px !important;
-  }
-
+  /* Carrito stacks */
   .carrito-grid {
     flex-direction: column !important;
     gap: 24px !important;
@@ -2004,4 +1999,24 @@ label {
   width: auto;
   display: block;
   margin: 0 auto 8px;
+}
+
+.checkout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+@media (min-width: 769px) {
+  .checkout-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 48px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  .checkout-grid > form { grid-column: 1; grid-row: 1; }
+  .checkout-grid > aside { grid-column: 2; grid-row: 1 / span 2; }
+  .checkout-grid > .checkout-pago { grid-column: 1; grid-row: 2; }
 }
