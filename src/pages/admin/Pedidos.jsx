@@ -193,14 +193,23 @@ function formatoTelefono(t) {
   return m ? `+56 9 ${m[1]} ${m[2]}` : (t || '');
 }
 
+const imagenesPrecargadas = new Set();
+
 function precargarImagenes(urls) {
   return Promise.all(
     urls.map(
       (url) =>
         new Promise((resolve) => {
           const img = new Image();
-          img.onload = img.onerror = resolve;
           img.src = url;
+          const listo = () => {
+            imagenesPrecargadas.add(img);
+            resolve();
+          };
+          if (img.decode) img.decode().then(listo, listo);
+          else {
+            img.onload = img.onerror = listo;
+          }
         })
     )
   );
@@ -504,7 +513,7 @@ function DetalleModal({ pedido, onClose, onCancelar }) {
                         <img
                           src={urlMedia(item.imagen)}
                           alt={item.nombre || 'Producto'}
-                          loading="eager" decoding="async" width="56" height="56"
+                          loading="eager" decoding="sync" width="56" height="56"
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
                       ) : (
