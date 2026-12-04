@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { api, intentarRefresh, guardarToken, EVENTO_SESION_EXPIRADA } from '../services/api.js'
+import { api, intentarRefresh, EVENTO_SESION_EXPIRADA } from '../services/api.js'
 import { olvidarAvisoMfa } from '../utils/avisoMfa.js'
 
 const AuthContext = createContext(null)
@@ -17,9 +17,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback((sesion) => {
-    // Siembra el token en la memoria de api.js: es lo que hacen leer
-    // authHeaders() en cada request. Sin esto, /cart y demás salen en 401.
-    if (sesion?.token) guardarToken(sesion.token)
+    // La sesión no trae token: desde el BFF el access vive en una cookie
+    // httpOnly que el navegador manda solo. Acá solo se guarda el usuario.
     olvidarAvisoMfa(sesion?.user?.id)
     setAuth(sesion)
   }, [])
@@ -35,8 +34,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     // Migración: versiones anteriores guardaban el access token en
-    // localStorage['apolovibes_auth']. Ahora vive solo en memoria; se limpia
-    // el residuo una sola vez por carga de página.
+    // localStorage['apolovibes_auth']. Hoy el access vive en una cookie
+    // httpOnly del gateway; se limpia el residuo una sola vez por carga.
     try { localStorage.removeItem('apolovibes_auth') } catch {}
 
     const params = new URLSearchParams(window.location.search)
@@ -72,8 +71,10 @@ export function AuthProvider({ children }) {
     ;(async () => {
       try {
         const { ok, body } = await intentarRefresh()
-        if (ok && body?.access_token) {
-          login({ token: body.access_token, user: body.user })
+        // El refresh ya dejó las cookies (access + refresh); acá solo hace
+        // falta el usuario para montar el estado de React.
+        if (ok && body?.user) {
+          login({ user: body.user })
         } else if (esGoogle) {
           alert('No se pudo iniciar sesión con Google')
         }
@@ -86,7 +87,7 @@ export function AuthProvider({ children }) {
   }, [login])
 
   return (
-    <AuthContext.Provider value={{ user, token: auth?.token ?? null, isLoggedIn: !!user, isAdmin: user?.rol === 'admin', 
+    <AuthContext.Provider value={{ user, isLoggedIn: !!user, isAdmin: user?.rol === 'admin', 
     isEmpleado: user?.rol === 'empleado', cargando, login, logout, actualizarUsuario }}>
       {children}
     </AuthContext.Provider>

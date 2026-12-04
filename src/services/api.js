@@ -57,20 +57,9 @@ function errorDeRespuesta(res, path) {
 const PUBLIC_PATHS = ['/productos', '/categorias', '/productos/']
 const METODOS_ESCRITURA = ['POST', 'PUT', 'PATCH', 'DELETE']
 let refreshPromise = null
-// Access token SOLO en memoria (nunca en localStorage: cualquier XSS lo
-// leeria de ahi). La sesion se re-hidrata con la cookie de refresh al montar.
-let accessToken = null
-
-function authHeaders() {
-  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
-}
-
-// Lo llama AuthContext.login() en cada establecimiento de sesión (bootstrap,
-// Google y login email/MFA): sin esto, el access token de React state nunca
-// llega a la memoria y toda request autenticada sale sin Authorization.
-export function guardarToken(token) {
-  accessToken = token
-}
+// Sin access token en el cliente: desde el BFF vive en una cookie httpOnly
+// (path /api) que el navegador manda solo. Un XSS no puede leerla con
+// document.cookie ni con localStorage, que es el objetivo del item.
 
 function esPublica(path, metodo) {
   if (METODOS_ESCRITURA.includes((metodo || 'GET').toUpperCase())) return false
@@ -144,7 +133,6 @@ async function request(path, options = {}, _retry = false) {
       credentials: rest.credentials || 'include',
       headers: {
         ...(esSubida ? {} : { 'Content-Type': 'application/json' }),
-        ...authHeaders(),
         ...headers,
       },
     },
@@ -152,10 +140,12 @@ async function request(path, options = {}, _retry = false) {
   )
 
   if (res.status === 401 && !_retry && !EXCLUDE_RETRY.includes(path)) {
-    const { ok, body, status } = await intentarRefresh()
+    const { ok, status } = await intentarRefresh()
 
-    if (ok && body?.access_token) {
-      guardarToken(body.access_token)
+    // Renovó: el navegador ya recibió la cookie de access nueva, así que el
+    // reintento sale autenticado solo. No hace falta (ni es posible) guardar
+    // ningún token en el cliente.
+    if (ok) {
       return request(path, opcionesConBodyValido(options, partes), true)
     }
 
@@ -192,7 +182,6 @@ async function request(path, options = {}, _retry = false) {
       throw e
     }
 
-    accessToken = null
     window.dispatchEvent(new CustomEvent(EVENTO_SESION_EXPIRADA))
     throw new Error('Sesion expirada. Inicie sesion de nuevo.')
   }
@@ -226,13 +215,14 @@ export const api = {
   del: (path, options = {}) => conErrorAmigable(request(path, { ...options, method: 'DELETE' })),
   logout: async () => {
     try {
+      // Sin Authorization: la sesion vive en las cookies httpOnly y el
+      // gateway las borra el. Si la llamada falla, la sesion igual se
+      // cierra en el cliente al volver a hidratar (el refresh falla).
       await fetch(`${BASE_URL}/auth/logout`, {
         method: 'POST',
         credentials: 'include',
-        headers: authHeaders(),
       })
     } catch { /* best-effort */ }
-    accessToken = null
   },
 }
  
@@ -243,7 +233,6 @@ function postFormData(path, formData) {
       {
         method: 'POST',
         credentials: 'include',
-        headers: {...authHeaders()},
         body: formData
       },
       TIMEOUT_SUBIDA_MS
