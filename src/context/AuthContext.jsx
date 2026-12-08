@@ -79,8 +79,8 @@ export function AuthProvider({ children }) {
     ;(async () => {
       try {
         const { ok, body } = await intentarRefresh()
-        if (!ok || !body?.access_token) throw new Error('refresh fallido')
-        login({ token: body.access_token, user: body.user })
+        if (!ok || !body?.user) throw new Error('refresh fallido')
+        login({ user: body.user })
       } catch {
         alert('No se pudo iniciar sesión con Google')
       } finally {

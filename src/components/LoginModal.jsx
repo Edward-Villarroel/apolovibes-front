@@ -155,7 +155,7 @@ export default function LoginModal({ onClose }) {
                 mfa_ticket: mfaTicket,
                 codigo: codigoMfa.trim(),
             })
-            login({ token: data.access_token, user: data.user })
+            login({ user: data.user })
             onClose()
             await cargarCarrito(true)
         } catch (err) {
@@ -239,7 +239,7 @@ export default function LoginModal({ onClose }) {
                 setCaptchaToken('')
                 return
             }
-            login({ token: data.access_token, user: data.user })
+            login({ user: data.user })
             // Cerrar antes de refrescar el carrito: si el admin no tiene MFA,
             // AvisoMfaAdmin abre su modal apenas cambia `user`. Si el login
             // sigue montado se apilan dos overlays y el fondo se ve más oscuro.
@@ -350,7 +350,7 @@ export default function LoginModal({ onClose }) {
                 apellido: registro.apellido.trim(),
                 telefono: registro.telefono.trim() ? '+56' + registro.telefono.trim() : null,
             })
-            login({ token: data.access_token, user: data.user })
+            login({ user: data.user })
             setExito('¡Cuenta creada! Sesión iniciada correctamente.')
             if (tiempoCierre.current) clearTimeout(tiempoCierre.current)
             tiempoCierre.current = setTimeout(() => {

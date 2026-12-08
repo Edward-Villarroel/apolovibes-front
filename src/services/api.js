@@ -69,15 +69,6 @@ function authHeaders() {
   }
 }
 
-function guardarToken(token) {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
-    const data = raw ? JSON.parse(raw) : {}
-    data.token = token
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data))
-  } catch {}
-}
-
 function esPublica(path, metodo) {
   if (METODOS_ESCRITURA.includes((metodo || 'GET').toUpperCase())) return false
   return PUBLIC_PATHS.some(p => path === p || path.startsWith(`${p}/`))
@@ -143,8 +134,7 @@ async function request(path, options = {}, _retry = false) {
   if (res.status === 401 && !_retry && !EXCLUDE_RETRY.includes(path)) {
     const { ok, body } = await intentarRefresh()
 
-    if (ok && body?.access_token) {
-      guardarToken(body.access_token)
+    if (ok && body?.user) {
       return request(path, opcionesConBodyValido(options, partes), true)
     }
 
