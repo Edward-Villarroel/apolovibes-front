@@ -682,12 +682,12 @@ export default function Cotizacion() {
           </p>
         )}
         <button
-          className="btn btn-primary"
+          className="btn btn-primary cot-enviar"
           type="submit"
           disabled={botonBloqueado}
           style={{
             width: '100%', padding: '14px 0', fontSize: 15,
-            justifyContent: 'center', opacity: botonBloqueado ? 0.5 : 1,
+            justifyContent: 'center',
           }}
         >
           {enviando ? 'Enviando...' : 'Enviar solicitud de cotización'}
@@ -695,6 +695,14 @@ export default function Cotizacion() {
       </form>
 
       <style>{`
+        .cot-enviar:not(:disabled) {
+          background: #002A5E !important;
+          color: #fff !important;
+          opacity: 1 !important;
+          box-shadow: 0 4px 14px rgba(0, 42, 94, .35);
+        }
+        .cot-enviar:not(:disabled):hover { background: #0a4a9e !important; }
+        .cot-enviar:disabled { opacity: .5; cursor: not-allowed; }
      @keyframes spin {
           to { transform: rotate(360deg); }
         }
