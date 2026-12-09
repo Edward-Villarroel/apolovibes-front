@@ -685,6 +685,7 @@ export default function Cotizacion() {
           className="btn btn-primary cot-enviar"
           type="submit"
           disabled={botonBloqueado}
+          data-enviando={enviando ? 'true' : undefined}
           style={{
             width: '100%', padding: '14px 0', fontSize: 15,
             justifyContent: 'center',
@@ -695,13 +696,15 @@ export default function Cotizacion() {
       </form>
 
       <style>{`
-        .cot-enviar:not(:disabled) {
+        .cot-enviar:not(:disabled),
+        .cot-enviar[data-enviando="true"] {
           background: #002A5E !important;
           color: #fff !important;
           opacity: 1 !important;
           box-shadow: 0 4px 14px rgba(0, 42, 94, .35);
         }
         .cot-enviar:not(:disabled):hover { background: #0a4a9e !important; }
+        .cot-enviar[data-enviando="true"] { cursor: progress; }
         .cot-enviar:disabled { opacity: .5; cursor: not-allowed; }
      @keyframes spin {
           to { transform: rotate(360deg); }
