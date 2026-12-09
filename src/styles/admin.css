@@ -203,7 +203,9 @@
     gap: 12px;
   }
 
-  .admin-page-header h1 {
+  .admin-page-header h1,
+  .admin-page-title,
+  .rv-title {
     font-size: 20px !important;
   }
 
@@ -229,7 +231,9 @@
     padding: 72px 14px 20px;
   }
 
-  .admin-page-header h1 {
+  .admin-page-header h1,
+  .admin-page-title,
+  .rv-title {
     font-size: 18px !important;
   }
 

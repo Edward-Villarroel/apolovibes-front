@@ -597,11 +597,11 @@ export default function Usuarios() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: 0, color: 'var(--text-on-bg)' }}>Usuarios</h1>
+            <h1 className="admin-page-title" style={{ margin: 0 }}>Usuarios</h1>
           </div>
           <button
             type="button"
-            onClick={() => { setErrorAlta(null); setModalAbierto(true) }}
+            onClick={() => setModalAbierto(true)}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '0 20px',
               borderRadius: 10, border: 'none', background: 'var(--surface)', color: '#fff',

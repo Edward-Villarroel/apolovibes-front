@@ -1022,7 +1022,7 @@ export default function Pedidos() {
     <>
       <div className="admin-page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0, color: 'var(--text-on-bg)' }}>Pedidos</h1>
+          <h1 className="admin-page-title" style={{ margin: 0 }}>Pedidos</h1>
         </div>
         <div className="admin-search">
           <Search

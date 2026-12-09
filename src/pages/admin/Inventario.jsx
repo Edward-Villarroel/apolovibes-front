@@ -144,7 +144,7 @@ export default function Inventario() {
   return (
     <>
       <div className="admin-page-header">
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--text-on-bg)' }}>Inventario</h1>
+        <h1 className="admin-page-title" style={{ margin: 0 }}>Inventario</h1>
         <div className="admin-header-actions">
           <div style={{ width: 200, maxWidth: '100%' }}>
             <SelectOpciones

@@ -857,7 +857,7 @@ export default function Cotizaciones() {
   return (
     <>
       <div className="admin-page-header">
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: 0, color: 'var(--text-on-bg)' }}>Cotizaciones</h1>
+        <h1 className="admin-page-title" style={{ margin: 0 }}>Cotizaciones</h1>
       </div>
 
 

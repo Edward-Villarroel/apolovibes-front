@@ -305,7 +305,7 @@ export default function ReporteVentas() {
   return (
     <>
       <div className="admin-page-header">
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text-on-bg)' }}>Reporte de Ventas</h1>
+        <h1 className="admin-page-title" style={{ margin: 0 }}>Reporte de Ventas</h1>
       </div>
 
       {!cargando && reportes.length === 0 ? (

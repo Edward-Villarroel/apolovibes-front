@@ -137,6 +137,12 @@ export default function Cotizacion() {
 
   const camposQueReestiman = ['alto', 'ancho', 'largo', 'cantidad', 'uso', 'material', 'color', 'colorOtro', 'unidad']
 
+  // Única fuente de verdad: el mismo flag alimenta el disabled del botón y su
+  // opacidad. Antes la opacidad solo miraba paso3Completo, así que mientras
+  // calculabaEstimacion el botón quedaba en opacity 1 (inline, que pisa a
+  // .btn:disabled de la hoja de estilos) y se veía habilitado pero no respondía.
+  const botonBloqueado = !paso3Completo || enviando || calculandoEstimacion
+
   function actualizar(campo, valor) {
     const nuevoForm = { ...form, [campo]: valor }
     setForm(nuevoForm)
@@ -238,7 +244,7 @@ export default function Cotizacion() {
 
   async function enviarSolicitud(e) {
     e.preventDefault()
-    if (!paso3Completo || enviando || calculandoEstimacion) return
+    if (botonBloqueado) return
 
     window.clearTimeout(timerReestimacion.current)
 
@@ -669,13 +675,17 @@ export default function Cotizacion() {
         <button
           className="btn btn-primary"
           type="submit"
-          disabled={!paso3Completo || enviando || calculandoEstimacion}
+          disabled={botonBloqueado}
           style={{
             width: '100%', padding: '14px 0', fontSize: 15,
-            justifyContent: 'center', opacity: paso3Completo ? 1 : 0.5,
+            justifyContent: 'center', opacity: botonBloqueado ? 0.5 : 1,
           }}
         >
-          {enviando ? 'Enviando...' : 'Enviar solicitud de cotización'}
+          {enviando
+            ? 'Enviando...'
+            : calculandoEstimacion
+              ? 'Calculando estimación…'
+              : 'Enviar solicitud de cotización'}
         </button>
       </form>
 
