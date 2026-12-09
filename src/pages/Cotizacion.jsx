@@ -80,6 +80,7 @@ export default function Cotizacion() {
   const [calculandoEstimacion, setCalculandoEstimacion] = useState(false)
   const [aviso, setAviso] = useState(null)
   const ultimaFirmaEstimada = useRef(null)
+  const estimacionEnCurso = useRef(null)
 
 
   useLayoutEffect(() => {
@@ -137,11 +138,9 @@ export default function Cotizacion() {
 
   const camposQueReestiman = ['alto', 'ancho', 'largo', 'cantidad', 'uso', 'material', 'color', 'colorOtro', 'unidad']
 
-  // Única fuente de verdad: el mismo flag alimenta el disabled del botón y su
-  // opacidad. Antes la opacidad solo miraba paso3Completo, así que mientras
-  // calculabaEstimacion el botón quedaba en opacity 1 (inline, que pisa a
-  // .btn:disabled de la hoja de estilos) y se veía habilitado pero no respondía.
-  const botonBloqueado = !paso3Completo || enviando || calculandoEstimacion
+  // La estimación corre en segundo plano y no bloquea el botón: si el usuario
+  // envía mientras se calcula, enviarSolicitud espera esa misma estimación.
+  const botonBloqueado = !paso3Completo || enviando
 
   function actualizar(campo, valor) {
     const nuevoForm = { ...form, [campo]: valor }
@@ -208,19 +207,24 @@ export default function Cotizacion() {
 
     setCalculandoEstimacion(true)
     setAviso(null)
-    try {
-      const resultado = await estimarPieza(referencia, { ...formAUsar, color: colorFinal })
-      setCotizacion(resultado)
-      ultimaFirmaEstimada.current = firmaActual
-      return resultado
-    } catch (err) {
-      if (err?.status === 429) {
-        setAviso('Demasiadas solicitudes, espera 1 minuto y vuelve a intentarlo.')
+    const promesa = (async () => {
+      try {
+        const resultado = await estimarPieza(referencia, { ...formAUsar, color: colorFinal })
+        setCotizacion(resultado)
+        ultimaFirmaEstimada.current = firmaActual
+        return resultado
+      } catch (err) {
+        if (err?.status === 429) {
+          setAviso('Demasiadas solicitudes, espera 1 minuto y vuelve a intentarlo.')
+        }
+        return cotizacion
+      } finally {
+        setCalculandoEstimacion(false)
+        estimacionEnCurso.current = null
       }
-      return cotizacion
-    } finally {
-      setCalculandoEstimacion(false)
-    }
+    })()
+    estimacionEnCurso.current = promesa
+    return promesa
   }
 
   async function estimar(referencia = archivo) {
@@ -254,6 +258,11 @@ export default function Cotizacion() {
     try {
 
       let estimacion = cotizacion
+
+      if (estimacionEnCurso.current) {
+        const enCurso = await estimacionEnCurso.current
+        if (enCurso?.token) estimacion = enCurso
+      }
 
       if (!estimacion?.token) {
         try {
@@ -681,11 +690,7 @@ export default function Cotizacion() {
             justifyContent: 'center', opacity: botonBloqueado ? 0.5 : 1,
           }}
         >
-          {enviando
-            ? 'Enviando...'
-            : calculandoEstimacion
-              ? 'Calculando estimación…'
-              : 'Enviar solicitud de cotización'}
+          {enviando ? 'Enviando...' : 'Enviar solicitud de cotización'}
         </button>
       </form>
 
